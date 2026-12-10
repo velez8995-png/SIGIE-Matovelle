@@ -1243,3 +1243,408 @@ tbody tr:hover {
 }
 
 /* FIN SIGIE V2.4 */
+
+/* =========================================
+   SIGIE V2.5
+   GENERACION DE INFORMES INSTITUCIONALES
+========================================= */
+
+#page-informes .report-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    align-items: start;
+}
+
+#page-informes .report-filters > div {
+    min-width: 0;
+    position: relative;
+}
+
+#page-informes .report-filters label {
+    display: block;
+    font-size: 13px;
+    font-weight: 600;
+    color: #203653;
+    margin-bottom: 8px;
+}
+
+#page-informes .report-filters input,
+#page-informes .report-filters select {
+    width: 100%;
+    min-width: 0;
+    min-height: 44px;
+    border: 1px solid #dce1e7;
+    border-radius: 6px;
+    padding: 10px;
+    background: #ffffff;
+    box-sizing: border-box;
+}
+
+#report-student-field {
+    grid-column: span 2;
+}
+
+#report-student-results {
+    max-height: 250px;
+    overflow-y: auto;
+    background: #ffffff;
+    border-radius: 6px;
+}
+
+#report-student-results button {
+    display: block;
+    width: 100%;
+    padding: 12px;
+    text-align: left;
+    background: #ffffff;
+    color: #203653;
+    border: none;
+    border-bottom: 1px solid #e9edf2;
+    cursor: pointer;
+}
+
+#report-student-results button:hover {
+    background: #f3e9ed;
+}
+
+#report-student-selected {
+    margin-top: 8px;
+    color: #258052;
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.report-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 24px;
+    margin: 25px 0;
+    padding: 15px;
+    background: #f4f6f9;
+    border-radius: 6px;
+}
+
+.report-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+}
+
+.report-options input[type="checkbox"] {
+    width: 18px;
+    height: 18px;
+    accent-color: #73253e;
+}
+
+.report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 20px 0;
+}
+
+.report-actions button {
+    padding: 13px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#generate-report {
+    background: #203653;
+    color: #ffffff;
+}
+
+#report-pdf {
+    background: #73253e;
+    color: #ffffff;
+}
+
+#report-excel {
+    background: #258052;
+    color: #ffffff;
+}
+
+#report-limpiar {
+    background: #e9edf2;
+    color: #203653;
+}
+
+.report-actions button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+#report-message {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.report-empty {
+    padding: 50px 25px;
+    text-align: center;
+    background: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 10px;
+    color: #64748b;
+}
+
+.report-empty h3 {
+    color: #203653;
+    margin-bottom: 12px;
+}
+
+/* DOCUMENTO INSTITUCIONAL A4 */
+
+.report-document {
+    width: 100%;
+    max-width: 210mm;
+    min-height: 297mm;
+    margin: 25px auto;
+    padding: 18mm;
+    background: #ffffff;
+    color: #222222;
+    box-sizing: border-box;
+    box-shadow: 0 4px 18px rgba(0,0,0,0.10);
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    line-height: 1.6;
+    overflow-wrap: break-word;
+}
+
+.report-header {
+    text-align: center;
+    padding-bottom: 15px;
+    border-bottom: 3px solid #73253e;
+    margin-bottom: 20px;
+}
+
+.report-header img {
+    max-width: 85px;
+    max-height: 85px;
+    object-fit: contain;
+    margin-bottom: 10px;
+}
+
+.report-header h1 {
+    color: #73253e;
+    font-size: 18px;
+    margin: 5px 0;
+}
+
+.report-header h2 {
+    color: #203653;
+    font-size: 14px;
+    margin: 5px 0;
+}
+
+.report-title {
+    text-align: center;
+    color: #203653;
+    font-size: 17px;
+    font-weight: 700;
+    margin: 20px 0;
+    text-transform: uppercase;
+}
+
+.report-section {
+    margin-bottom: 20px;
+}
+
+.report-section h3 {
+    color: #203653;
+    font-size: 14px;
+    border-bottom: 1px solid #dce1e7;
+    padding-bottom: 7px;
+    margin-bottom: 10px;
+}
+
+.report-document table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: auto;
+    margin: 12px 0;
+}
+
+.report-document th {
+    background: #203653;
+    color: #ffffff;
+    padding: 9px;
+    text-align: left;
+    font-size: 11px;
+}
+
+.report-document td {
+    border: 1px solid #dce1e7;
+    padding: 9px;
+    vertical-align: top;
+    font-size: 11px;
+    overflow-wrap: break-word;
+}
+
+.report-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    margin: 15px 0;
+}
+
+.report-summary-card {
+    padding: 15px 8px;
+    border: 1px solid #dce1e7;
+    border-top: 3px solid #73253e;
+    border-radius: 5px;
+    text-align: center;
+}
+
+.report-summary-card strong {
+    display: block;
+    color: #203653;
+    font-size: 24px;
+}
+
+.report-summary-card span {
+    font-size: 10px;
+}
+
+.report-incidence {
+    padding: 14px;
+    border: 1px solid #dce1e7;
+    border-left: 4px solid #73253e;
+    margin: 15px 0;
+}
+
+.report-followup {
+    border-left: 3px solid #203653;
+    padding: 12px;
+    margin: 12px 0;
+    background: #f5f7fa;
+}
+
+.report-signatures {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px;
+    margin-top: 65px;
+    text-align: center;
+    break-inside: avoid;
+}
+
+.report-signature {
+    border-top: 1px solid #333333;
+    padding-top: 8px;
+}
+
+.report-footer {
+    border-top: 2px solid #73253e;
+    margin-top: 30px;
+    padding-top: 12px;
+    text-align: center;
+    font-size: 10px;
+    color: #64748b;
+}
+
+.report-footer strong {
+    color: #73253e;
+    font-size: 14px;
+}
+
+/* DISPOSITIVOS MOVILES */
+
+@media screen and (max-width: 1100px) {
+
+    #page-informes .report-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media screen and (max-width: 600px) {
+
+    #page-informes .report-filters {
+        grid-template-columns: 1fr;
+    }
+
+    #report-student-field {
+        grid-column: span 1;
+    }
+
+    .report-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    .report-document {
+        padding: 15px;
+        min-height: auto;
+    }
+
+    .report-signatures {
+        grid-template-columns: 1fr;
+        gap: 50px;
+    }
+
+}
+
+/* IMPRESION Y GENERACION DE PDF */
+
+@media print {
+
+    @page {
+        size: A4 portrait;
+        margin: 15mm;
+    }
+
+    body.sigie-print-report * {
+        visibility: hidden;
+    }
+
+    body.sigie-print-report #report-content,
+    body.sigie-print-report #report-content * {
+        visibility: visible;
+    }
+
+    body.sigie-print-report #report-content {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+    }
+
+    body.sigie-print-report .report-document {
+        width: 100%;
+        max-width: none;
+        min-height: auto;
+        padding: 0;
+        margin: 0;
+        box-shadow: none;
+        background: #ffffff;
+        print-color-adjust: exact;
+        -webkit-print-color-adjust: exact;
+    }
+
+    body.sigie-print-report .report-summary-card,
+    body.sigie-print-report .report-followup,
+    body.sigie-print-report .report-signatures {
+        break-inside: avoid;
+    }
+
+    body.sigie-print-report h1,
+    body.sigie-print-report h2,
+    body.sigie-print-report h3 {
+        break-after: avoid;
+    }
+
+    body.sigie-print-report thead {
+        display: table-header-group;
+    }
+
+    body.sigie-print-report tr {
+        break-inside: avoid;
+    }
+
+}
+
+/* FIN GENERACION DE INFORMES SIGIE V2.5 */
