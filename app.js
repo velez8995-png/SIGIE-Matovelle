@@ -746,6 +746,16 @@ function renderizarInforme() {
         'header', null, 'report-header'
     );
 
+// LOGOTIPO INSTITUCIONAL
+
+const logo = nodo('img');
+
+logo.src = './ESCUDOS%20DE%20JMM-03.png';
+
+logo.alt = 'Escudo institucional Matovelle';
+
+encabezado.append(logo);
+
     encabezado.append(
 
         nodo(
