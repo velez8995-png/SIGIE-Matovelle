@@ -1,0 +1,1103 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+
+    <title>SIGIE | Somos Matovelle</title>
+
+    <link rel="stylesheet" href="estilos.css">
+</head>
+
+<body>
+
+<!-- =========================================
+     SIGIE - MATOVELLE
+     SISTEMA INTEGRADO DE GESTION
+     DE INCIDENCIAS ESTUDIANTILES
+========================================== -->
+
+<!-- PANTALLA DE INICIO DE SESION -->
+
+<section id="login-screen" class="login-screen">
+
+    <div class="login-card">
+
+        <div class="login-header">
+
+            <div class="institution-logo">
+                <span>JM</span>
+            </div>
+
+            <h2>UNIDAD EDUCATIVA</h2>
+            <h2>JULIO MARÍA MATOVELLE</h2>
+
+            <h1>SIGIE</h1>
+
+            <p>
+                Sistema Integrado de Gestión
+                de Incidencias Estudiantiles
+            </p>
+
+            <span class="department">
+                DEPARTAMENTO DE INSPECCIÓN
+            </span>
+
+        </div>
+
+        <div class="login-content">
+
+            <h2>Bienvenido al sistema</h2>
+
+            <p>
+                Acceso exclusivo para personal autorizado
+            </p>
+
+            <form id="login-form">
+
+                <label for="email">
+                    Correo electrónico
+                </label>
+
+                <input
+                    type="email"
+                    id="email"
+                    autocomplete="username"
+                    placeholder="Ingrese su correo electrónico"
+                    required
+                >
+
+                <label for="password">
+                    Contraseña
+                </label>
+
+                <div class="password-container">
+
+                    <input
+                        type="password"
+                        id="password"
+                        autocomplete="current-password"
+                        placeholder="Ingrese su contraseña"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        id="toggle-password"
+                        aria-label="Mostrar u ocultar contraseña"
+                    >
+                        Mostrar
+                    </button>
+
+                </div>
+
+                <button
+                    type="submit"
+                    id="login-button"
+                    class="btn-primary"
+                    disabled
+                >
+                    Iniciar sesión
+                </button>
+
+                <div
+                    id="login-message"
+                    role="status"
+                    aria-live="polite"
+                >
+                    Configuración del sistema en proceso.
+                </div>
+
+            </form>
+
+        </div>
+
+        <footer class="login-footer">
+
+            <strong>Somos Matovelle</strong>
+
+            <p>Periodo lectivo 2026-2027</p>
+
+        </footer>
+
+    </div>
+
+</section>
+
+
+<!-- SISTEMA PRINCIPAL -->
+
+<div id="app-screen" hidden>
+
+    <!-- ENCABEZADO -->
+
+    <header class="topbar">
+
+        <button
+            id="menu-toggle"
+            type="button"
+            aria-label="Abrir menú"
+        >
+            ☰
+        </button>
+
+        <div class="institution-name">
+
+            <h2>SIGIE-Matovelle</h2>
+
+            <p>Departamento de Inspección</p>
+
+        </div>
+
+        <div class="user-information">
+
+            <strong id="user-name"></strong>
+
+            <span id="user-role"></span>
+
+            <button
+                id="logout-button"
+                type="button"
+            >
+                Cerrar sesión
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <div class="app-layout">
+
+        <!-- MENU LATERAL -->
+
+        <aside id="sidebar" class="sidebar">
+
+            <h3>MENÚ PRINCIPAL</h3>
+
+            <button data-page="dashboard">
+                Inicio
+            </button>
+
+            <button data-page="registro">
+                Registrar incidencia
+            </button>
+
+            <button data-page="consultas">
+                Consultar incidencias
+            </button>
+
+            <button data-page="historial">
+                Historial estudiantil
+            </button>
+
+            <button data-page="seguimiento">
+                Seguimiento de casos
+            </button>
+
+            <button data-page="estadisticas">
+                Estadísticas
+            </button>
+
+            <button data-page="informes">
+                Generar informes
+            </button>
+
+            <button data-page="administracion">
+                Administración
+            </button>
+
+        </aside>
+
+
+        <!-- CONTENIDO PRINCIPAL -->
+
+        <main id="main-content">
+
+            <!-- PANEL DE INICIO -->
+
+            <section
+                id="page-dashboard"
+                class="page"
+            >
+
+                <h1>Panel principal</h1>
+
+                <p>
+                    Sistema de gestión de incidencias
+                    estudiantiles
+                </p>
+
+                <div class="dashboard-cards">
+
+                    <article class="stat-card">
+
+                        <h3>Total de incidencias</h3>
+
+                        <strong id="total-incidencias">—</strong>
+
+                    </article>
+
+                    <article class="stat-card pending">
+
+                        <h3>Pendientes</h3>
+
+                        <strong id="total-pendientes">—</strong>
+
+                    </article>
+
+                    <article class="stat-card review">
+
+                        <h3>En revisión</h3>
+
+                        <strong id="total-revision">—</strong>
+
+                    </article>
+
+                    <article class="stat-card tracking">
+
+                        <h3>En seguimiento</h3>
+
+                        <strong id="total-seguimiento">—</strong>
+
+                    </article>
+
+                    <article class="stat-card closed">
+
+                        <h3>Casos cerrados</h3>
+
+                        <strong id="total-cerrados">—</strong>
+
+                    </article>
+
+                </div>
+
+                <div class="panel">
+
+                    <h2>Incidencias recientes</h2>
+
+                    <div id="recent-incidences"></div>
+
+                </div>
+
+            </section>
+
+
+            <!-- REGISTRO DE INCIDENCIAS -->
+
+            <section
+                id="page-registro"
+                class="page"
+                hidden
+            >
+
+                <h1>Registrar incidencia</h1>
+
+                <p>
+                    Complete la información de la novedad
+                    estudiantil.
+                </p>
+
+                <form id="incidence-form">
+
+                    <!-- BUSCADOR PREDICTIVO -->
+
+                    <div class="panel">
+
+                        <h2>1. Buscar estudiante</h2>
+
+                        <div class="search-container">
+
+                            <label for="student-search">
+                                Nombres o apellidos
+                            </label>
+
+                            <input
+                                type="search"
+                                id="student-search"
+                                placeholder="Escriba nombres o apellidos..."
+                                autocomplete="off"
+                                aria-controls="student-results"
+                            >
+
+                            <div
+                                id="student-results"
+                                class="search-results"
+                            ></div>
+
+                            <div
+                                id="student-search-status"
+                                role="status"
+                                aria-live="polite"
+                            ></div>
+
+                        </div>
+
+                        <input
+                            type="hidden"
+                            id="student-id"
+                        >
+
+                        <input
+                            type="hidden"
+                            id="matricula-id"
+                        >
+
+                    </div>
+
+
+                    <!-- AUTOLLENADO -->
+
+                    <div class="panel">
+
+                        <h2>2. Información del estudiante</h2>
+
+                        <span class="automatic-label">
+                            Autollenado automático
+                        </span>
+
+                        <div class="form-grid">
+
+                            <div class="full-width">
+
+                                <label for="student-name">
+                                    Apellidos y nombres
+                                </label>
+
+                                <input
+                                    id="student-name"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="student-grade">
+                                    Grado o curso
+                                </label>
+
+                                <input
+                                    id="student-grade"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="student-parallel">
+                                    Paralelo
+                                </label>
+
+                                <input
+                                    id="student-parallel"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="student-tutor">
+                                    Docente tutor
+                                </label>
+
+                                <input
+                                    id="student-tutor"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="student-representative">
+                                    Representante legal
+                                </label>
+
+                                <input
+                                    id="student-representative"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="student-period">
+                                    Periodo lectivo
+                                </label>
+
+                                <input
+                                    id="student-period"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="student-code">
+                                    Código estudiantil
+                                </label>
+
+                                <input
+                                    id="student-code"
+                                    readonly
+                                >
+
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <!-- INFORMACION DE LA INCIDENCIA -->
+
+                    <div class="panel">
+
+                        <h2>3. Información de la incidencia</h2>
+
+                        <div class="form-grid">
+
+                            <div>
+
+                                <label for="incidence-date">
+                                    Fecha
+                                </label>
+
+                                <input
+                                    type="date"
+                                    id="incidence-date"
+                                    required
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="incidence-time">
+                                    Hora
+                                </label>
+
+                                <input
+                                    type="time"
+                                    id="incidence-time"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="reporting-teacher">
+                                    Usuario que reporta
+                                </label>
+
+                                <input
+                                    id="reporting-teacher"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div>
+
+                                <label for="subject">
+                                    Asignatura
+                                </label>
+
+                                <select id="subject">
+
+                                    <option value="">
+                                        Seleccione una asignatura
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div>
+
+                                <label for="class-period">
+                                    Periodo de clase
+                                </label>
+
+                                <select id="class-period">
+
+                                    <option value="">
+                                        Seleccione
+                                    </option>
+
+                                    <option value="1">1.º periodo</option>
+                                    <option value="2">2.º periodo</option>
+                                    <option value="3">3.º periodo</option>
+                                    <option value="4">4.º periodo</option>
+                                    <option value="5">5.º periodo</option>
+                                    <option value="6">6.º periodo</option>
+                                    <option value="7">7.º periodo</option>
+                                    <option value="8">8.º periodo</option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="category">
+                                    Categoría de incidencia
+                                </label>
+
+                                <select id="category" required>
+
+                                    <option value="">
+                                        Seleccione una categoría
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="incidence-type">
+                                    Tipo de incidencia
+                                </label>
+
+                                <select id="incidence-type" required>
+
+                                    <option value="">
+                                        Seleccione una incidencia
+                                    </option>
+
+                                </select>
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="incidence-location">
+                                    Lugar
+                                </label>
+
+                                <input
+                                    id="incidence-location"
+                                    value="Salón de clases"
+                                    maxlength="200"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="description">
+                                    Descripción objetiva de los hechos
+                                </label>
+
+                                <textarea
+                                    id="description"
+                                    rows="5"
+                                    maxlength="5000"
+                                    placeholder="Describa la situación observada..."
+                                    required
+                                ></textarea>
+
+                            </div>
+
+                            <div class="full-width">
+
+                                <label for="immediate-action">
+                                    Acción inmediata realizada
+                                </label>
+
+                                <textarea
+                                    id="immediate-action"
+                                    rows="3"
+                                    maxlength="5000"
+                                    placeholder="Indique la intervención realizada..."
+                                ></textarea>
+
+                            </div>
+
+                        </div>
+
+                        <button
+                            type="submit"
+                            id="save-incidence"
+                            class="btn-primary"
+                            disabled
+                        >
+                            Guardar incidencia
+                        </button>
+
+                        <button
+                            type="reset"
+                            class="btn-secondary"
+                        >
+                            Limpiar formulario
+                        </button>
+
+                        <div
+                            id="incidence-message"
+                            role="status"
+                            aria-live="polite"
+                        ></div>
+
+                    </div>
+
+                </form>
+
+            </section>
+
+
+            <!-- CONSULTA DE INCIDENCIAS -->
+
+            <section
+                id="page-consultas"
+                class="page"
+                hidden
+            >
+
+                <h1>Consultar incidencias</h1>
+
+                <div class="panel">
+
+                    <div class="form-grid">
+
+                        <div>
+
+                            <label for="filter-search">
+                                Buscar estudiante o código
+                            </label>
+
+                            <input
+                                type="search"
+                                id="filter-search"
+                                placeholder="Buscar..."
+                            >
+
+                        </div>
+
+                        <div>
+
+                            <label for="filter-status">
+                                Estado
+                            </label>
+
+                            <select id="filter-status">
+
+                                <option value="">Todos</option>
+                                <option value="Pendiente">Pendiente</option>
+                                <option value="En revision">En revisión</option>
+                                <option value="En seguimiento">En seguimiento</option>
+                                <option value="Cerrado">Cerrado</option>
+
+                            </select>
+
+                        </div>
+
+                        <div>
+
+                            <label for="filter-start">Desde</label>
+
+                            <input
+                                type="date"
+                                id="filter-start"
+                            >
+
+                        </div>
+
+                        <div>
+
+                            <label for="filter-end">Hasta</label>
+
+                            <input
+                                type="date"
+                                id="filter-end"
+                            >
+
+                        </div>
+
+                    </div>
+
+                    <button
+                        type="button"
+                        id="search-incidences"
+                        class="btn-primary"
+                    >
+                        Consultar registros
+                    </button>
+
+                </div>
+
+                <div class="panel table-container">
+
+                    <table>
+
+                        <thead>
+
+                            <tr>
+
+                                <th>Código</th>
+                                <th>Fecha</th>
+                                <th>Estudiante</th>
+                                <th>Curso</th>
+                                <th>Incidencia</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+
+                            </tr>
+
+                        </thead>
+
+                        <tbody id="incidences-table"></tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+
+            <!-- HISTORIAL ESTUDIANTIL -->
+
+            <section
+                id="page-historial"
+                class="page"
+                hidden
+            >
+
+                <h1>Historial estudiantil</h1>
+
+                <div class="panel">
+
+                    <label for="history-search">
+                        Buscar estudiante
+                    </label>
+
+                    <input
+                        type="search"
+                        id="history-search"
+                        placeholder="Nombres o apellidos..."
+                        autocomplete="off"
+                    >
+
+                    <div id="history-results"></div>
+
+                </div>
+
+                <div id="student-history"></div>
+
+            </section>
+
+
+            <!-- SEGUIMIENTO -->
+
+            <section
+                id="page-seguimiento"
+                class="page"
+                hidden
+            >
+
+                <h1>Seguimiento de casos</h1>
+
+                <div id="tracking-list"></div>
+
+                <div
+                    id="tracking-form-container"
+                    class="panel"
+                    hidden
+                >
+
+                    <h2>Registrar seguimiento</h2>
+
+                    <form id="tracking-form">
+
+                        <input
+                            type="hidden"
+                            id="tracking-incidence-id"
+                        >
+
+                        <label for="tracking-action">
+                            Tipo de intervención
+                        </label>
+
+                        <select id="tracking-action" required>
+
+                            <option>Diálogo con el estudiante</option>
+                            <option>Comunicación al tutor</option>
+                            <option>Comunicación al representante</option>
+                            <option>Reunión con el representante</option>
+                            <option>Acción restaurativa</option>
+                            <option>Derivación al DECE</option>
+                            <option>Revisión de compromisos</option>
+                            <option>Otra intervención</option>
+
+                        </select>
+
+                        <label for="tracking-description">
+                            Descripción
+                        </label>
+
+                        <textarea
+                            id="tracking-description"
+                            rows="4"
+                            maxlength="5000"
+                            required
+                        ></textarea>
+
+                        <label for="tracking-agreements">
+                            Acuerdos
+                        </label>
+
+                        <textarea
+                            id="tracking-agreements"
+                            maxlength="5000"
+                            rows="3"
+                        ></textarea>
+
+                        <label for="tracking-commitments">
+                            Compromisos
+                        </label>
+
+                        <textarea
+                            id="tracking-commitments"
+                            maxlength="5000"
+                            rows="3"
+                        ></textarea>
+
+                        <label for="next-tracking-date">
+                            Próximo seguimiento
+                        </label>
+
+                        <input
+                            type="date"
+                            id="next-tracking-date"
+                        >
+
+                        <label class="checkbox-label">
+
+                            <input
+                                type="checkbox"
+                                id="representative-notified"
+                            >
+
+                            Representante legal notificado
+
+                        </label>
+
+                        <label for="tracking-result">
+                            Resultado de la intervención
+                        </label>
+
+                        <textarea
+                            id="tracking-result"
+                            rows="3"
+                            maxlength="5000"
+                        ></textarea>
+
+                        <button
+                            type="submit"
+                            class="btn-primary"
+                        >
+                            Guardar seguimiento
+                        </button>
+
+                    </form>
+
+                    <div id="tracking-message" role="status"></div>
+
+                    <div id="status-controls" hidden>
+
+                        <h3>Cambiar estado</h3>
+
+                        <label for="new-status">
+                            Nuevo estado
+                        </label>
+
+                        <select id="new-status">
+
+                            <option value="En revision">
+                                En revisión
+                            </option>
+
+                            <option value="En seguimiento">
+                                En seguimiento
+                            </option>
+
+                            <option value="Cerrado">
+                                Cerrado
+                            </option>
+
+                        </select>
+
+                        <label for="status-observation">
+                            Observación del cambio de estado
+                        </label>
+
+                        <textarea
+                            id="status-observation"
+                            rows="3"
+                            maxlength="5000"
+                        ></textarea>
+
+                        <button
+                            type="button"
+                            id="change-status"
+                            class="btn-primary"
+                        >
+                            Actualizar estado
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+
+            <!-- ESTADISTICAS -->
+
+            <section
+                id="page-estadisticas"
+                class="page"
+                hidden
+            >
+
+                <h1>Estadísticas institucionales</h1>
+
+                <div class="panel">
+
+                    <h2>Incidencias por categoría</h2>
+
+                    <div id="category-chart"></div>
+
+                </div>
+
+                <div class="panel">
+
+                    <h2>Incidencias por estado</h2>
+
+                    <div id="status-chart"></div>
+
+                </div>
+
+                <div class="panel">
+
+                    <h2>Incidencias por curso</h2>
+
+                    <div id="course-chart"></div>
+
+                </div>
+
+            </section>
+
+
+            <!-- INFORMES -->
+
+            <section
+                id="page-informes"
+                class="page"
+                hidden
+            >
+
+                <h1>Generación de informes</h1>
+
+                <div class="panel">
+
+                    <label for="report-type">
+                        Tipo de informe
+                    </label>
+
+                    <select id="report-type">
+
+                        <option>Reporte diario</option>
+                        <option>Reporte semanal</option>
+                        <option>Reporte mensual</option>
+                        <option>Reporte trimestral</option>
+                        <option>Reporte individual</option>
+                        <option>Reporte por curso</option>
+                        <option>Consolidado institucional</option>
+
+                    </select>
+
+                    <button
+                        type="button"
+                        id="generate-report"
+                        class="btn-primary"
+                    >
+                        Generar informe
+                    </button>
+
+                </div>
+
+                <div id="report-content"></div>
+
+            </section>
+
+
+            <!-- ADMINISTRACION -->
+
+            <section
+                id="page-administracion"
+                class="page"
+                hidden
+            >
+
+                <h1>Administración del sistema</h1>
+
+                <div class="panel">
+
+                    <h2>Gestión institucional</h2>
+
+                    <p>
+                        Administración de estudiantes,
+                        docentes, cursos, representantes,
+                        horarios y usuarios.
+                    </p>
+
+                    <p>
+                        Módulo pendiente de implementación.
+                    </p>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <footer class="app-footer">
+
+        <strong>Somos Matovelle</strong>
+
+        <p>
+            SIGIE - Departamento de Inspección
+        </p>
+
+        <p>Periodo lectivo 2026-2027</p>
+
+    </footer>
+
+</div>
+
+
+<!-- ARCHIVOS DE FUNCIONAMIENTO -->
+
+<script
+    defer
+    src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"
+></script>
+
+<script defer src="config.js"></script>
+
+<script defer src="app.js"></script>
+
+</body>
+</html>
