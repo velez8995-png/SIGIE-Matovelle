@@ -1033,3 +1033,177 @@ tbody tr:hover {
     }
 
 }
+
+/* =========================================
+   SIGIE V2.3
+   ESTADISTICAS INSTITUCIONALES
+========================================= */
+
+#page-estadisticas .stats-filters {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin-bottom: 20px;
+}
+
+#page-estadisticas .stats-filters label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #203653;
+    font-size: 13px;
+}
+
+#page-estadisticas .stats-filters input,
+#page-estadisticas .stats-filters select {
+    width: 100%;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid #dce1e7;
+    border-radius: 6px;
+    background: #ffffff;
+}
+
+.stats-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 15px;
+}
+
+#stats-consultar,
+#stats-limpiar {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    font-weight: 600;
+}
+
+#stats-consultar {
+    background: #73253e;
+    color: #ffffff;
+}
+
+#stats-limpiar {
+    background: #e9edf2;
+    color: #203653;
+}
+
+.stats-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 18px;
+    margin: 24px 0;
+}
+
+.stats-card {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 22px;
+    border-top: 5px solid #203653;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.06);
+    min-height: 125px;
+}
+
+.stats-card span {
+    display: block;
+    color: #64748b;
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 15px;
+}
+
+.stats-card strong {
+    display: block;
+    font-size: 34px;
+    color: #203653;
+}
+
+.stats-card:nth-child(2) {
+    border-top-color: #73253e;
+}
+
+.stats-card:nth-child(3) {
+    border-top-color: #c58b24;
+}
+
+.stats-card:nth-child(4) {
+    border-top-color: #3679b6;
+}
+
+.stats-card:nth-child(5) {
+    border-top-color: #73253e;
+}
+
+.stats-card:nth-child(6),
+.stats-card:nth-child(8) {
+    border-top-color: #258052;
+}
+
+.stats-card:nth-child(8) strong {
+    color: #258052;
+}
+
+.stats-chart-row {
+    margin: 16px 0;
+}
+
+.stats-chart-label {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    font-size: 14px;
+    color: #203653;
+    margin-bottom: 8px;
+}
+
+.stats-chart-track {
+    width: 100%;
+    height: 22px;
+    border-radius: 5px;
+    background: #e9edf2;
+    overflow: hidden;
+}
+
+.stats-chart-bar {
+    height: 100%;
+    border-radius: 5px;
+    background: #73253e;
+    transition: width 0.4s ease;
+}
+
+#stats-message {
+    margin-top: 15px;
+    font-size: 14px;
+}
+
+.stats-empty {
+    padding: 20px;
+    text-align: center;
+    color: #64748b;
+}
+
+@media screen and (max-width: 1100px) {
+
+    #page-estadisticas .stats-filters,
+    .stats-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+}
+
+@media screen and (max-width: 600px) {
+
+    #page-estadisticas .stats-filters,
+    .stats-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .stats-card strong {
+        font-size: 28px;
+    }
+
+}
+
+/* FIN ESTADISTICAS SIGIE V2.3 */
