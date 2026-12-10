@@ -1164,39 +1164,283 @@
                 hidden
             >
 
-                <h1>Generación de informes</h1>
+                
+<!-- SIGIE V2.5 - MODULO DE INFORMES -->
 
-                <div class="panel">
+<div class="panel">
 
-                    <label for="report-type">
-                        Tipo de informe
-                    </label>
+    <h2>Configuración del informe</h2>
 
-                    <select id="report-type">
+    <div class="report-filters">
 
-                        <option>Reporte diario</option>
-                        <option>Reporte semanal</option>
-                        <option>Reporte mensual</option>
-                        <option>Reporte trimestral</option>
-                        <option>Reporte individual</option>
-                        <option>Reporte por curso</option>
-                        <option>Consolidado institucional</option>
+        <div>
+            <label for="report-type">
+                Tipo de informe
+            </label>
 
-                    </select>
+            <select id="report-type">
 
-                    <button
-                        type="button"
-                        id="generate-report"
-                        class="btn-primary"
-                    >
-                        Generar informe
-                    </button>
+                <option value="individual">
+                    Informe individual estudiantil
+                </option>
 
-                </div>
+                <option value="curso">
+                    Informe por grado y paralelo
+                </option>
 
-                <div id="report-content"></div>
+                <option value="docente">
+                    Informe por docente
+                </option>
 
-            </section>
+                <option value="diario">
+                    Informe diario
+                </option>
+
+                <option value="semanal">
+                    Informe semanal
+                </option>
+
+                <option value="mensual">
+                    Informe mensual
+                </option>
+
+                <option value="trimestral">
+                    Informe trimestral
+                </option>
+
+                <option value="institucional">
+                    Consolidado institucional
+                </option>
+
+            </select>
+        </div>
+
+        <div>
+            <label for="report-periodo">
+                Periodo lectivo
+            </label>
+
+            <input
+                type="text"
+                id="report-periodo"
+                placeholder="2026-2027"
+            >
+        </div>
+
+        <div id="report-student-field">
+
+            <label for="report-student">
+                Buscar estudiante
+            </label>
+
+            <input
+                type="search"
+                id="report-student"
+                placeholder="Nombres, apellidos o código"
+                autocomplete="off"
+            >
+
+            <div id="report-student-results"></div>
+
+            <input
+                type="hidden"
+                id="report-student-id"
+            >
+
+            <div id="report-student-selected"></div>
+
+        </div>
+
+        <div>
+            <label for="report-grado">
+                Grado o curso
+            </label>
+
+            <input
+                type="text"
+                id="report-grado"
+                placeholder="Todos los cursos"
+            >
+        </div>
+
+        <div>
+            <label for="report-paralelo">
+                Paralelo
+            </label>
+
+            <input
+                type="text"
+                id="report-paralelo"
+                placeholder="Todos"
+            >
+        </div>
+
+        <div>
+            <label for="report-docente">
+                Usuario que reporta
+            </label>
+
+            <input
+                type="text"
+                id="report-docente"
+                placeholder="Nombres o apellidos"
+            >
+        </div>
+
+        <div>
+            <label for="report-categoria">
+                Categoría
+            </label>
+
+            <select id="report-categoria">
+                <option value="">Todas</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="report-estado">
+                Estado
+            </label>
+
+            <select id="report-estado">
+
+                <option value="">Todos</option>
+
+                <option value="Pendiente">
+                    Pendiente
+                </option>
+
+                <option value="En revision">
+                    En revisión
+                </option>
+
+                <option value="En seguimiento">
+                    En seguimiento
+                </option>
+
+                <option value="Cerrado">
+                    Cerrado
+                </option>
+
+            </select>
+        </div>
+
+        <div>
+            <label for="report-desde">
+                Fecha desde
+            </label>
+
+            <input
+                type="date"
+                id="report-desde"
+            >
+        </div>
+
+        <div>
+            <label for="report-hasta">
+                Fecha hasta
+            </label>
+
+            <input
+                type="date"
+                id="report-hasta"
+            >
+        </div>
+
+    </div>
+
+    <div class="report-options">
+
+        <label>
+            <input
+                type="checkbox"
+                id="report-incluir-seguimientos"
+                checked
+            >
+            Incluir historial de seguimientos
+        </label>
+
+        <label>
+            <input
+                type="checkbox"
+                id="report-incluir-firmas"
+                checked
+            >
+            Incluir espacios para firmas
+        </label>
+
+    </div>
+
+    <div class="report-actions">
+
+        <button
+            type="button"
+            id="generate-report"
+            class="btn-primary"
+            disabled
+        >
+            Generar vista previa
+        </button>
+
+        <button
+            type="button"
+            id="report-pdf"
+            class="btn-primary"
+            disabled
+        >
+            Guardar como PDF
+        </button>
+
+        <button
+            type="button"
+            id="report-excel"
+            disabled
+        >
+            Exportar a Excel
+        </button>
+
+        <button
+            type="button"
+            id="report-limpiar"
+            disabled
+        >
+            Limpiar filtros
+        </button>
+
+    </div>
+
+    <div
+        id="report-message"
+        role="status"
+        aria-live="polite"
+    ></div>
+
+</div>
+
+<!-- VISTA PREVIA DEL DOCUMENTO -->
+
+<div id="report-content">
+
+    <div class="report-empty">
+
+        <h3>Vista previa del informe</h3>
+
+        <p>
+            Seleccione el tipo de informe y
+            configure los filtros correspondientes.
+        </p>
+
+        <p>
+            La información será recuperada
+            automáticamente desde el sistema.
+        </p>
+
+    </div>
+
+</div>
+
+<!-- FIN MODULO DE INFORMES SIGIE V2.5 -->
+
 
 
             <!-- ADMINISTRACION -->
