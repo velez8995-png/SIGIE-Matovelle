@@ -1596,6 +1596,81 @@ function exportarInformeExcel() {
 
             const hoja = XLSX.utils.aoa_to_sheet(filas);
 
+// FORMATO DE FECHAS EN EXCEL - SIGIE V3.4
+
+if (
+    nombre === 'Incidencias' ||
+    nombre === 'Seguimientos'
+) {
+
+    const columnasFecha = [
+        'Fecha',
+        'Fecha de cierre',
+        'Próximo seguimiento'
+    ];
+
+    for (let c = 0; c < filas[0].length; c++) {
+
+        if (!columnasFecha.includes(filas[0][c])) {
+            continue;
+        }
+
+        for (let f = 1; f < filas.length; f++) {
+
+            const direccion = XLSX.utils.encode_cell({
+                r: f,
+                c: c
+            });
+
+            const celda = hoja[direccion];
+
+            if (!celda || typeof celda.v !== 'string') {
+                continue;
+            }
+
+            const coincidencia = celda.v.trim().match(
+                /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/
+            );
+
+            if (!coincidencia) continue;
+
+            const dia = Number(coincidencia[1]);
+            const mes = Number(coincidencia[2]);
+            const anio = Number(coincidencia[3]);
+
+            const fecha = new Date(
+                Date.UTC(anio, mes - 1, dia)
+            );
+
+            if (
+                fecha.getUTCDate() !== dia ||
+                fecha.getUTCMonth() !== mes - 1 ||
+                fecha.getUTCFullYear() !== anio
+            ) {
+                continue;
+            }
+
+            hoja[direccion] = {
+
+                t: 'n',
+
+                v: (
+                    fecha.getTime() -
+                    Date.UTC(1899, 11, 30)
+                ) / 86400000,
+
+                z: 'dd/mm/yyyy'
+
+            };
+
+        }
+
+    }
+
+}
+
+// FIN FORMATO DE FECHAS SIGIE V3.4
+
             hoja['!cols'] = anchos.map(
                 ancho => ({ wch: ancho })
             );
@@ -1670,7 +1745,76 @@ if (
             ['Periodo lectivo', $('report-periodo').value],
             ['Fecha de emisión', new Date().toLocaleString('es-EC')],
             ['Elaborado por', $('user-name').textContent],
-            [],
+         
+// DATOS INFORMATIVOS DEL ESTUDIANTE
+
+...(
+    filtros.tipo === 'individual'
+
+    ? [
+
+        [],
+        ['1. DATOS INFORMATIVOS'],
+
+        [
+            'Estudiante',
+            datos.estudiante?.apellidos_nombres
+                ?? 'No registrado'
+        ],
+
+        [
+            'Código estudiantil',
+            datos.estudiante?.codigo
+                ?? 'No registrado'
+        ],
+
+        [
+            'Grado o curso',
+            datos.registros[0]?.grado
+                ?? 'No registrado'
+        ],
+
+        [
+            'Paralelo',
+            datos.registros[0]?.paralelo
+                ?? 'No registrado'
+        ],
+
+        [
+            'Docente tutor',
+            datos.registros[0]?.tutor
+                ?? 'No registrado'
+        ],
+
+        [
+            'Representante legal',
+            datos.registros[0]?.representante_legal
+                ?? 'No registrado'
+        ]
+
+    ]
+
+    : [
+
+        [],
+        ['1. FILTROS DEL INFORME'],
+
+        ['Grado o curso', filtros.grado || 'Todos'],
+
+        ['Paralelo', filtros.paralelo || 'Todos'],
+
+        ['Usuario que reporta', filtros.docente || 'Todos'],
+
+        ['Estado', filtros.estado || 'Todos']
+
+    ]
+
+),
+
+[],
+['2. RESUMEN ESTADÍSTICO'],
+  
+         [],
             ['INDICADOR', 'VALOR'],
             ['Total de incidencias', resumen.total],
             ['Estudiantes reportados', resumen.estudiantes_reportados],
