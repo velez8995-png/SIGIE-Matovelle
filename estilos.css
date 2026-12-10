@@ -1207,3 +1207,39 @@ tbody tr:hover {
 }
 
 /* FIN ESTADISTICAS SIGIE V2.3 */
+
+/* SIGIE V2.4 - FILTROS ESTADISTICOS */
+
+#page-estadisticas .stats-filters {
+    display: grid !important;
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+    gap: 16px !important;
+    align-items: end;
+}
+
+#page-estadisticas .stats-filters > div {
+    min-width: 0;
+    width: 100%;
+    margin: 0;
+}
+
+#page-estadisticas .stats-filters input,
+#page-estadisticas .stats-filters select {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+@media screen and (max-width: 1100px) {
+    #page-estadisticas .stats-filters {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    }
+}
+
+@media screen and (max-width: 600px) {
+    #page-estadisticas .stats-filters {
+        grid-template-columns: 1fr !important;
+    }
+}
+
+/* FIN SIGIE V2.4 */
