@@ -105,4 +105,1359 @@ async function cargarEstadisticas(){
 }
 function prepararEstadisticas(){if(!$('stats-consultar'))return;$('stats-consultar').onclick=()=>cargarEstadisticas();$('stats-limpiar').onclick=()=>{for(const id of Object.keys(statsFiltros))$('stats-'+id).value='';cargarEstadisticas();};}
 
+// ==========================================
+// SIGIE V2.5 - BUSCADOR PARA INFORMES
+// ==========================================
+
+let reporteEstudiante = null;
+let reporteBusquedaTurno = 0;
+let reporteTemporizador = null;
+let reporteSesion = null;
+
+function accesoInformes() {
+    return perfil &&
+        ['inspeccion', 'autoridad'].includes(perfil.rol);
+}
+
+function limpiarEstudianteInforme() {
+
+    reporteBusquedaTurno++;
+
+    clearTimeout(reporteTemporizador);
+
+    reporteEstudiante = null;
+
+    $('report-student-id').value = '';
+
+    $('report-student-results').replaceChildren();
+
+    $('report-student-selected').textContent = '';
+
+    $('report-pdf').disabled = true;
+
+    $('report-excel').disabled = true;
+}
+
+function buscarEstudianteInforme() {
+
+    limpiarEstudianteInforme();
+
+    $('report-content').replaceChildren();
+
+    const q = $('report-student').value.trim();
+
+    const turno = reporteBusquedaTurno;
+
+    const sesion = revision;
+
+    if (!accesoInformes() || q.length < 2) {
+        return;
+    }
+
+    reporteTemporizador = setTimeout(async () => {
+
+        try {
+
+            const datos = comprobar(
+                await db.rpc(
+                    'buscar_estudiantes',
+                    { p_busqueda: q }
+                )
+            );
+
+            if (
+                !accesoInformes() ||
+                turno !== reporteBusquedaTurno ||
+                sesion !== revision
+            ) {
+                return;
+            }
+
+            const contenedor =
+                $('report-student-results');
+
+            contenedor.replaceChildren();
+
+            if (!datos || !datos.length) {
+
+                contenedor.append(
+                    nodo('p', 'No se encontraron estudiantes.')
+                );
+
+                return;
+            }
+
+            for (const s of datos) {
+
+                const estudianteId = s.estudiante_id;
+
+                if (!estudianteId) continue;
+
+                const etiqueta = [
+                    s.apellidos_nombres,
+                    s.grado,
+                    s.paralelo
+                ].filter(Boolean).join(' · ');
+
+                const b = boton(etiqueta, () => {
+
+                    if (
+                        !accesoInformes() ||
+                        sesion !== revision ||
+                        turno !== reporteBusquedaTurno
+                    ) return;
+
+                    reporteBusquedaTurno++;
+
+                    reporteEstudiante = s;
+
+                    reporteSesion = revision;
+
+                    $('report-student-id').value =
+                        estudianteId;
+
+                    $('report-student').value =
+                        s.apellidos_nombres;
+
+                    contenedor.replaceChildren();
+
+                    $('report-student-selected').textContent =
+                        'Estudiante seleccionado correctamente.';
+
+                });
+
+                contenedor.append(b);
+            }
+
+        } catch (e) {
+
+            if (
+                turno === reporteBusquedaTurno &&
+                sesion === revision &&
+                accesoInformes()
+            ) {
+
+                $('report-student-results').replaceChildren();
+
+                mensaje(
+                    'report-message',
+                    'No fue posible realizar la búsqueda.',
+                    'error'
+                );
+
+            }
+        }
+
+    }, 350);
+}
+
+// FIN BUSCADOR DE INFORMES
+
+
+// ==========================================
+// SIGIE V2.5 - GENERACION DE INFORMES
+// ==========================================
+
+let reporteActual = null;
+let reporteTurno = 0;
+
+function valorInforme(id) {
+    return $(id).value.trim() || null;
+}
+
+function invalidarInforme() {
+
+    reporteTurno++;
+    reporteActual = null;
+
+    $('report-pdf').disabled = true;
+    $('report-excel').disabled = true;
+
+    $('report-content').replaceChildren();
+
+}
+
+function configurarTipoInforme() {
+
+    invalidarInforme();
+
+    const tipo = $('report-type').value;
+    const individual = tipo === 'individual';
+
+    $('report-student-field').hidden = !individual;
+
+    if (!individual) {
+
+        limpiarEstudianteInforme();
+
+        $('report-student').value = '';
+
+    }
+
+    for (const id of [
+
+        'report-grado',
+        'report-paralelo',
+        'report-docente',
+        'report-categoria',
+        'report-estado'
+
+    ]) {
+
+        $(id).disabled = individual;
+
+    }
+
+    $('report-incluir-seguimientos').disabled =
+        !individual;
+
+    $('report-incluir-seguimientos').checked =
+        individual;
+
+    mensaje('report-message', '');
+
+}
+
+function obtenerFiltrosInforme() {
+
+    const tipo = $('report-type').value;
+
+    const desde = valorInforme('report-desde');
+    const hasta = valorInforme('report-hasta');
+
+    const grado = valorInforme('report-grado');
+    const paralelo = valorInforme('report-paralelo');
+    const docente = valorInforme('report-docente');
+
+    if (desde && hasta && desde > hasta) {
+
+        throw new Error(
+            'La fecha inicial no puede ser posterior a la final.'
+        );
+
+    }
+
+    if (tipo === 'individual') {
+
+        if (
+            !reporteEstudiante ||
+            reporteSesion !== revision ||
+            !$('report-student-id').value
+        ) {
+
+            throw new Error(
+                'Debe seleccionar un estudiante.'
+            );
+
+        }
+
+    }
+
+    if (tipo === 'curso' && (!grado || !paralelo)) {
+
+        throw new Error(
+            'Ingrese el grado y paralelo.'
+        );
+
+    }
+
+    if (tipo === 'docente' && !docente) {
+
+        throw new Error(
+            'Ingrese el nombre del usuario que reporta.'
+        );
+
+    }
+
+    if (
+        ['diario', 'semanal', 'mensual', 'trimestral']
+            .includes(tipo)
+        && (!desde || !hasta)
+    ) {
+
+        throw new Error(
+            'Seleccione las fechas del informe.'
+        );
+
+    }
+
+    if (tipo === 'diario' && desde !== hasta) {
+
+        throw new Error(
+            'Para un informe diario, ambas fechas deben coincidir.'
+        );
+
+    }
+
+    if (tipo === 'semanal') {
+
+        const dias =
+            (Date.parse(hasta) - Date.parse(desde))
+            / 86400000 + 1;
+
+        if (dias !== 7) {
+
+            throw new Error(
+                'Seleccione un periodo de siete dias.'
+            );
+
+        }
+
+    }
+
+    if (tipo === 'mensual') {
+
+        const d = new Date(desde + 'T00:00:00Z');
+
+        const ultimo = new Date(Date.UTC(
+            d.getUTCFullYear(),
+            d.getUTCMonth() + 1,
+            0
+        )).toISOString().slice(0, 10);
+
+        if (
+            d.getUTCDate() !== 1 ||
+            hasta !== ultimo
+        ) {
+
+            throw new Error(
+                'Seleccione el primer y ultimo dia del mes.'
+            );
+
+        }
+
+    }
+
+    return {
+
+        tipo,
+
+        periodo: valorInforme('report-periodo'),
+
+        estudiante_id:
+            tipo === 'individual'
+                ? valorInforme('report-student-id')
+                : null,
+
+        grado,
+        paralelo,
+        docente,
+
+        categoria_id:
+            valorInforme('report-categoria'),
+
+        estado:
+            valorInforme('report-estado'),
+
+        desde,
+        hasta,
+
+        incluir_seguimientos:
+            tipo === 'individual' &&
+            $('report-incluir-seguimientos').checked,
+
+        incluir_firmas:
+            $('report-incluir-firmas').checked
+
+    };
+
+}
+
+async function generarInforme() {
+
+    if (!accesoInformes()) return;
+
+    invalidarInforme();
+
+    const turno = reporteTurno;
+    const sesion = revision;
+
+    let filtros;
+
+    try {
+
+        filtros = obtenerFiltrosInforme();
+
+    } catch (e) {
+
+        mensaje(
+            'report-message',
+            e.message,
+            'error'
+        );
+
+        return;
+
+    }
+
+    const vigente = () =>
+        accesoInformes() &&
+        sesion === revision &&
+        turno === reporteTurno;
+
+    $('generate-report').disabled = true;
+
+    mensaje(
+        'report-message',
+        'Generando informe institucional...'
+    );
+
+    try {
+
+        let resultado;
+
+        if (filtros.tipo === 'individual') {
+
+            resultado = comprobar(
+
+                await db.rpc(
+                    'generar_informe_individual',
+                    {
+                        p_estudiante_id:
+                            filtros.estudiante_id,
+
+                        p_desde: filtros.desde,
+                        p_hasta: filtros.hasta,
+                        p_periodo: filtros.periodo
+                    }
+                )
+
+            );
+
+        } else {
+
+            resultado = comprobar(
+
+                await db.rpc(
+                    'generar_informe_incidencias',
+                    {
+                        p_busqueda: null,
+                        p_grado: filtros.grado,
+                        p_paralelo: filtros.paralelo,
+                        p_docente: filtros.docente,
+                        p_categoria_id:
+                            filtros.categoria_id,
+                        p_estado: filtros.estado,
+                        p_desde: filtros.desde,
+                        p_hasta: filtros.hasta,
+                        p_periodo: filtros.periodo,
+                        p_estudiante_id: null
+                    }
+                )
+
+            );
+
+        }
+
+        if (!vigente()) return;
+
+        if (
+            !resultado ||
+            !resultado.resumen ||
+            !Array.isArray(resultado.registros)
+        ) {
+
+            throw new Error(
+                'Respuesta de informe no valida.'
+            );
+
+        }
+
+        reporteActual = {
+
+            datos: resultado,
+            filtros,
+            sesion
+
+        };
+
+        const resumen = resultado.resumen;
+
+        const panel = nodo('div', null, 'panel');
+
+        panel.append(
+
+            nodo('h2', 'Informe recuperado'),
+
+            nodo(
+                'p',
+                'Total de incidencias: ' +
+                resumen.total
+            ),
+
+            nodo(
+                'p',
+                'Estudiantes reportados: ' +
+                resumen.estudiantes_reportados
+            ),
+
+            nodo(
+                'p',
+                'Casos cerrados: ' +
+                resumen.cerrados
+            ),
+
+            nodo(
+                'p',
+                'Porcentaje de cierre: ' +
+                resumen.porcentaje_cierre + ' %'
+            )
+
+        );
+
+        $('report-content').replaceChildren(panel);
+
+        mensaje(
+            'report-message',
+            'Informacion recuperada correctamente.',
+            'success'
+        );
+
+    } catch (e) {
+
+        if (!vigente()) return;
+
+        invalidarInforme();
+
+        mensaje(
+            'report-message',
+            'No fue posible generar el informe.',
+            'error'
+        );
+
+    } finally {
+
+        if (
+            accesoInformes() &&
+            sesion === revision
+        ) {
+
+            $('generate-report').disabled = false;
+
+        }
+
+    }
+
+}
+
+// FIN GENERACION DE INFORMES
+
+// ==========================================
+// SIGIE V2.5 - DOCUMENTO INSTITUCIONAL A4
+// ==========================================
+
+function fechaInforme(valor) {
+
+    if (!valor) return 'No registrado';
+
+    if (/^\d{4}-\d{2}-\d{2}$/.test(valor)) {
+        return valor.split('-').reverse().join('/');
+    }
+
+    const fecha = new Date(valor);
+
+    if (Number.isNaN(fecha.getTime())) {
+        return valor;
+    }
+
+    return fecha.toLocaleString('es-EC', {
+        timeZone: 'America/Guayaquil'
+    });
+}
+
+function campoDocumento(contenedor, etiqueta, valor) {
+
+    const p = nodo('p');
+
+    p.append(
+        nodo('strong', etiqueta + ': '),
+        document.createTextNode(
+            valor == null || valor === ''
+                ? 'No registrado'
+                : String(valor)
+        )
+    );
+
+    contenedor.append(p);
+}
+
+function renderizarInforme() {
+
+    if (
+        !accesoInformes() ||
+        !reporteActual ||
+        reporteActual.sesion !== revision
+    ) return;
+
+    const datos = reporteActual.datos;
+    const filtros = reporteActual.filtros;
+    const resumen = datos.resumen;
+
+    const titulos = {
+
+        individual: 'Informe individual estudiantil',
+        curso: 'Informe por grado y paralelo',
+        docente: 'Informe por docente',
+        diario: 'Informe diario de incidencias',
+        semanal: 'Informe semanal de incidencias',
+        mensual: 'Informe mensual de incidencias',
+        trimestral: 'Informe trimestral de incidencias',
+        institucional: 'Consolidado institucional'
+
+    };
+
+    const documento = nodo(
+        'article', null, 'report-document'
+    );
+
+    // 1. ENCABEZADO INSTITUCIONAL
+
+    const encabezado = nodo(
+        'header', null, 'report-header'
+    );
+
+    encabezado.append(
+
+        nodo(
+            'h1',
+            'UNIDAD EDUCATIVA JULIO MARÍA MATOVELLE'
+        ),
+
+        nodo('h2', 'DEPARTAMENTO DE INSPECCIÓN'),
+
+        nodo('p', 'La Troncal - Ecuador'),
+
+        nodo(
+            'p',
+            'Periodo lectivo: ' +
+            (filtros.periodo || 'Todos')
+        )
+
+    );
+
+    documento.append(encabezado);
+
+    documento.append(
+
+        nodo(
+            'h2',
+            titulos[filtros.tipo],
+            'report-title'
+        ),
+
+        nodo(
+            'p',
+            'Documento confidencial - Uso institucional'
+        )
+
+    );
+
+    campoDocumento(
+        documento,
+        'Fecha de emisión',
+        fechaInforme(
+            new Date().toISOString()
+        )
+    );
+
+    campoDocumento(
+        documento,
+        'Elaborado por',
+        datos.generado_por
+    );
+
+    // 2. DATOS INFORMATIVOS
+
+    const informacion = nodo(
+        'section', null, 'report-section'
+    );
+
+    informacion.append(
+        nodo('h3', '1. Datos informativos')
+    );
+
+    if (filtros.tipo === 'individual') {
+
+        const estudiante = datos.estudiante || {};
+        const registro = datos.registros[0] || {};
+
+        campoDocumento(
+            informacion,
+            'Estudiante',
+            estudiante.apellidos_nombres
+        );
+
+        campoDocumento(
+            informacion,
+            'Código',
+            estudiante.codigo
+        );
+
+        campoDocumento(
+            informacion,
+            'Grado o curso',
+            registro.grado
+        );
+
+        campoDocumento(
+            informacion,
+            'Paralelo',
+            registro.paralelo
+        );
+
+        campoDocumento(
+            informacion,
+            'Docente tutor',
+            registro.tutor
+        );
+
+        campoDocumento(
+            informacion,
+            'Representante legal',
+            registro.representante_legal
+        );
+
+    } else {
+
+        campoDocumento(
+            informacion,
+            'Grado o curso',
+            filtros.grado || 'Todos'
+        );
+
+        campoDocumento(
+            informacion,
+            'Paralelo',
+            filtros.paralelo || 'Todos'
+        );
+
+        campoDocumento(
+            informacion,
+            'Usuario que reporta',
+            filtros.docente || 'Todos'
+        );
+
+        campoDocumento(
+            informacion,
+            'Estado',
+            filtros.estado || 'Todos'
+        );
+
+        const categoria =
+            $('report-categoria');
+
+        const categoriaSeleccionada =
+            categoria.selectedOptions[0];
+
+        campoDocumento(
+            informacion,
+            'Categoría',
+            filtros.categoria_id
+                ? categoriaSeleccionada?.textContent
+                : 'Todas'
+        );
+
+    }
+
+    campoDocumento(
+        informacion,
+        'Desde',
+        filtros.desde
+            ? fechaInforme(filtros.desde)
+            : 'Sin límite inicial'
+    );
+
+    campoDocumento(
+        informacion,
+        'Hasta',
+        filtros.hasta
+            ? fechaInforme(filtros.hasta)
+            : 'Sin límite final'
+    );
+
+    documento.append(informacion);
+
+    // 3. RESUMEN ESTADISTICO
+
+    const estadisticas = nodo(
+        'section', null, 'report-section'
+    );
+
+    estadisticas.append(
+        nodo('h3', '2. Resumen estadístico')
+    );
+
+    const tarjetas = nodo(
+        'div', null, 'report-summary'
+    );
+
+    const indicadores = [
+
+        ['Total de incidencias', resumen.total],
+
+        [
+            'Estudiantes reportados',
+            resumen.estudiantes_reportados
+        ],
+
+        ['Pendientes', resumen.pendientes],
+
+        ['En revisión', resumen.en_revision],
+
+        ['En seguimiento', resumen.en_seguimiento],
+
+        ['Casos cerrados', resumen.cerrados],
+
+        ['Casos abiertos', resumen.abiertos],
+
+        [
+            'Porcentaje de cierre',
+            resumen.porcentaje_cierre + ' %'
+        ]
+
+    ];
+
+    for (const [nombre, valor] of indicadores) {
+
+        const tarjeta = nodo(
+            'div', null, 'report-summary-card'
+        );
+
+        tarjeta.append(
+            nodo('strong', String(valor ?? '—')),
+            nodo('span', nombre)
+        );
+
+        tarjetas.append(tarjeta);
+    }
+
+    estadisticas.append(tarjetas);
+
+    documento.append(estadisticas);
+
+    // 4. DETALLE DE INCIDENCIAS
+
+    const incidencias = nodo(
+        'section', null, 'report-section'
+    );
+
+    incidencias.append(
+        nodo('h3', '3. Registro de incidencias')
+    );
+
+    if (!datos.registros.length) {
+
+        incidencias.append(
+            nodo(
+                'p',
+                'No existen incidencias para los filtros seleccionados.'
+            )
+        );
+
+    }
+
+    for (const r of datos.registros) {
+
+        const tarjeta = nodo(
+            'div', null, 'report-incidence'
+        );
+
+        tarjeta.append(
+            nodo('h3', r.codigo || 'Incidencia')
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Fecha',
+            fechaInforme(r.fecha_incidencia)
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Estudiante',
+            r.estudiante ||
+            datos.estudiante?.apellidos_nombres
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Curso',
+            [r.grado, r.paralelo]
+                .filter(Boolean).join(' - ')
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Asignatura',
+            r.asignatura
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Reportado por',
+            r.usuario_reporta
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Categoría',
+            r.categoria
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Tipo de incidencia',
+            r.tipo_incidencia
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Estado',
+            r.estado
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Descripción',
+            r.descripcion
+        );
+
+        campoDocumento(
+            tarjeta,
+            'Acción inmediata',
+            r.accion_inmediata
+        );
+
+        // 5. SEGUIMIENTOS INDIVIDUALES
+
+        if (
+            filtros.incluir_seguimientos &&
+            Array.isArray(r.seguimientos)
+        ) {
+
+            tarjeta.append(
+                nodo('h3', 'Historial de seguimientos')
+            );
+
+            if (!r.seguimientos.length) {
+                tarjeta.append(
+                    nodo('p', 'Sin seguimientos registrados.')
+                );
+            }
+
+            for (const s of r.seguimientos) {
+
+                const seguimiento = nodo(
+                    'div', null, 'report-followup'
+                );
+
+                seguimiento.append(
+                    nodo(
+                        'strong',
+                        s.tipo_accion || 'Intervención'
+                    )
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Fecha',
+                    fechaInforme(s.fecha_seguimiento)
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Responsable',
+                    s.responsable
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Descripción',
+                    s.descripcion
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Acuerdos',
+                    s.acuerdos
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Compromisos',
+                    s.compromisos
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Resultado',
+                    s.resultado
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Próximo seguimiento',
+                    fechaInforme(
+                        s.fecha_proximo_seguimiento
+                    )
+                );
+
+                campoDocumento(
+                    seguimiento,
+                    'Representante notificado',
+                    s.representante_notificado === true
+                        ? 'Sí'
+                        : s.representante_notificado === false
+                            ? 'No'
+                            : 'No registrado'
+                );
+
+                tarjeta.append(seguimiento);
+
+            }
+
+        }
+
+        incidencias.append(tarjeta);
+
+    }
+
+    documento.append(incidencias);
+
+    // 6. FIRMAS DE RESPONSABILIDAD
+
+    if (filtros.incluir_firmas) {
+
+        const firmas = nodo(
+            'div', null, 'report-signatures'
+        );
+
+        for (const cargo of [
+
+            'Departamento de Inspección',
+            'Autoridad institucional'
+
+        ]) {
+
+            firmas.append(
+                nodo(
+                    'div',
+                    cargo,
+                    'report-signature'
+                )
+            );
+
+        }
+
+        documento.append(firmas);
+
+    }
+
+    // 7. PIE DE PAGINA
+
+    const pie = nodo(
+        'footer', null, 'report-footer'
+    );
+
+    pie.append(
+
+        nodo('strong', 'Somos Matovelle'),
+
+        nodo(
+            'p',
+            'Documento generado mediante SIGIE-Matovelle'
+        ),
+
+        nodo(
+            'p',
+            'Información confidencial - Uso institucional'
+        )
+
+    );
+
+    documento.append(pie);
+
+    $('report-content').replaceChildren(documento);
+
+    $('report-pdf').disabled = false;
+
+}
+
+// FIN DOCUMENTO INSTITUCIONAL A4
+
+
+// ==========================================
+// SIGIE V2.5 - ACTIVACION DE INFORMES Y PDF
+// ==========================================
+
+function limpiarFiltrosInforme() {
+
+    invalidarInforme();
+
+    limpiarEstudianteInforme();
+
+    reporteSesion = null;
+
+    for (const id of [
+
+        'report-periodo',
+        'report-student',
+        'report-grado',
+        'report-paralelo',
+        'report-docente',
+        'report-categoria',
+        'report-estado',
+        'report-desde',
+        'report-hasta'
+
+    ]) {
+
+        $(id).value = '';
+
+    }
+
+    $('report-type').value = 'individual';
+
+    $('report-incluir-seguimientos').checked = true;
+
+    $('report-incluir-firmas').checked = true;
+
+    configurarTipoInforme();
+
+    const panel = nodo(
+        'div', null, 'report-empty'
+    );
+
+    panel.append(
+
+        nodo('h3', 'Vista previa del informe'),
+
+        nodo(
+            'p',
+            'Seleccione el tipo de informe y configure los filtros.'
+        )
+
+    );
+
+    $('report-content').replaceChildren(panel);
+
+    mensaje('report-message', '');
+
+}
+
+function guardarInformePDF() {
+
+    if (
+
+        !accesoInformes() ||
+        !reporteActual ||
+        reporteActual.sesion !== revision ||
+        !$('report-content').querySelector(
+            '.report-document'
+        )
+
+    ) {
+
+        mensaje(
+            'report-message',
+            'Genere primero una vista previa del informe.',
+            'error'
+        );
+
+        return;
+
+    }
+
+    const tituloAnterior = document.title;
+
+    const tituloPDF =
+        'SIGIE-Informe-' +
+        reporteActual.filtros.tipo + '-' +
+        new Date().toISOString().slice(0, 10);
+
+    document.title = tituloPDF;
+
+    document.body.classList.add(
+        'sigie-print-report'
+    );
+
+    try {
+
+        window.print();
+
+    } finally {
+
+        document.body.classList.remove(
+            'sigie-print-report'
+        );
+
+        document.title = tituloAnterior;
+
+    }
+
+}
+
+function prepararInformes() {
+
+    if (!$('generate-report')) return;
+
+    $('report-type').addEventListener(
+        'change',
+        configurarTipoInforme
+    );
+
+    $('report-student').addEventListener(
+        'input',
+        () => {
+
+            invalidarInforme();
+
+            buscarEstudianteInforme();
+
+        }
+    );
+
+    for (const id of [
+
+        'report-periodo',
+        'report-grado',
+        'report-paralelo',
+        'report-docente',
+        'report-categoria',
+        'report-estado',
+        'report-desde',
+        'report-hasta',
+        'report-incluir-seguimientos',
+        'report-incluir-firmas'
+
+    ]) {
+
+        $(id).addEventListener(
+            'change',
+            invalidarInforme
+        );
+
+        $(id).addEventListener(
+            'input',
+            invalidarInforme
+        );
+
+    }
+
+    $('generate-report').onclick = async () => {
+
+        if (!accesoInformes()) return;
+
+        await generarInforme();
+
+        if (
+            accesoInformes() &&
+            reporteActual &&
+            reporteActual.sesion === revision
+        ) {
+
+            renderizarInforme();
+
+        }
+
+    };
+
+    $('report-pdf').onclick =
+        guardarInformePDF;
+
+    $('report-limpiar').onclick = () => {
+
+        if (!accesoInformes()) return;
+
+        limpiarFiltrosInforme();
+
+    };
+
+    $('report-excel').disabled = true;
+
+    window.addEventListener(
+
+        'afterprint',
+
+        () => {
+
+            document.body.classList.remove(
+                'sigie-print-report'
+            );
+
+        }
+
+    );
+
+    let sesionAnterior = null;
+    let revisionAnterior = null;
+
+    function sincronizarInformes() {
+
+        const permitido = !!accesoInformes();
+
+        const sesionActual =
+            permitido ? perfil : null;
+
+        if (
+
+            sesionActual !== sesionAnterior ||
+            revision !== revisionAnterior
+
+        ) {
+
+            sesionAnterior = sesionActual;
+            revisionAnterior = revision;
+
+            limpiarFiltrosInforme();
+
+            $('generate-report').disabled =
+                !permitido;
+
+            $('report-limpiar').disabled =
+                !permitido;
+
+            if (permitido) {
+
+                llenarSelect(
+                    'report-categoria',
+                    categorias,
+                    'Todas'
+                );
+
+            }
+
+        }
+
+    }
+
+    const observador = new MutationObserver(
+        sincronizarInformes
+    );
+
+    observador.observe(
+        $('app-screen'),
+        {
+            attributes: true,
+            attributeFilter: ['hidden']
+        }
+    );
+
+    observador.observe(
+        $('user-role'),
+        {
+            childList: true,
+            characterData: true,
+            subtree: true
+        }
+    );
+
+    sincronizarInformes();
+
+}
+
+// FIN ACTIVACION DE INFORMES Y PDF
+
+
 preparar();
+prepararInformes();
