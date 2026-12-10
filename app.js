@@ -1600,6 +1600,20 @@ function exportarInformeExcel() {
                 ancho => ({ wch: ancho })
             );
 
+// FILTROS AUTOMATICOS DE EXCEL
+
+if (
+    nombre !== 'Resumen' &&
+    filas.length > 1 &&
+    hoja['!ref']
+) {
+
+    hoja['!autofilter'] = {
+        ref: hoja['!ref']
+    };
+
+}
+
             XLSX.utils.book_append_sheet(
                 libro,
                 hoja,
