@@ -665,21 +665,51 @@ function fechaInforme(valor) {
     });
 }
 
+
 function campoDocumento(contenedor, etiqueta, valor) {
+
+    const camposOpcionales = [
+
+        'Acuerdos',
+        'Compromisos',
+        'Resultado',
+        'Próximo seguimiento'
+
+    ];
+
+    const vacio =
+        valor == null ||
+        String(valor).trim() === '' ||
+        String(valor).trim() === 'No registrado';
+
+    if (
+        contenedor.classList.contains('report-followup') &&
+        camposOpcionales.includes(etiqueta) &&
+        vacio
+    ) {
+
+        return;
+
+    }
 
     const p = nodo('p');
 
     p.append(
+
         nodo('strong', etiqueta + ': '),
+
         document.createTextNode(
-            valor == null || valor === ''
+            vacio
                 ? 'No registrado'
                 : String(valor)
         )
+
     );
 
     contenedor.append(p);
+
 }
+
 
 function renderizarInforme() {
 
@@ -917,6 +947,26 @@ function renderizarInforme() {
 
     ];
 
+// INDICADORES ADICIONALES DEL INFORME INDIVIDUAL
+
+if (filtros.tipo === 'individual') {
+
+    indicadores.push(
+
+        [
+            'Seguimientos realizados',
+            datos.total_seguimientos ?? '—'
+        ],
+
+        [
+            'Notificaciones al representante',
+            datos.total_notificaciones ?? '—'
+        ]
+
+    );
+
+}
+
     for (const [nombre, valor] of indicadores) {
 
         const tarjeta = nodo(
@@ -1027,6 +1077,27 @@ function renderizarInforme() {
             'Acción inmediata',
             r.accion_inmediata
         );
+
+// INFORMACION DEL CIERRE DE INCIDENCIA
+
+if (
+    filtros.tipo === 'individual' &&
+    r.estado === 'Cerrado'
+) {
+
+    campoDocumento(
+        tarjeta,
+        'Fecha de cierre',
+        fechaInforme(r.fecha_cierre)
+    );
+
+    campoDocumento(
+        tarjeta,
+        'Responsable del cierre',
+        r.cerrado_por_nombre
+    );
+
+}
 
         // 5. SEGUIMIENTOS INDIVIDUALES
 
@@ -1197,10 +1268,10 @@ function limpiarFiltrosInforme() {
     limpiarEstudianteInforme();
 
     reporteSesion = null;
-
+$('report-periodo').value = '2026-2027';
     for (const id of [
 
-        'report-periodo',
+     
         'report-student',
         'report-grado',
         'report-paralelo',
