@@ -971,6 +971,164 @@
 
                 <h1>Estadísticas institucionales</h1>
 
+<!-- SIGIE V2.3 - FILTROS ESTADISTICOS -->
+
+<div class="panel">
+
+    <h2>Filtros estadísticos</h2>
+
+    <div class="stats-filters">
+
+        <div>
+            <label for="stats-periodo">Periodo lectivo</label>
+            <input type="text"
+                   id="stats-periodo"
+                   placeholder="2026-2027">
+        </div>
+
+        <div>
+            <label for="stats-grado">Grado o curso</label>
+            <input type="text"
+                   id="stats-grado"
+                   placeholder="Todos los cursos">
+        </div>
+
+        <div>
+            <label for="stats-paralelo">Paralelo</label>
+            <input type="text"
+                   id="stats-paralelo"
+                   placeholder="Todos los paralelos">
+        </div>
+
+        <div>
+            <label for="stats-docente">Usuario que reporta</label>
+            <input type="text"
+                   id="stats-docente"
+                   placeholder="Nombres o apellidos">
+        </div>
+
+        <div>
+            <label for="stats-categoria">Categoría</label>
+            <select id="stats-categoria">
+                <option value="">Todas</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="stats-estado">Estado</label>
+            <select id="stats-estado">
+                <option value="">Todos</option>
+                <option value="Pendiente">Pendiente</option>
+                <option value="En revision">En revisión</option>
+                <option value="En seguimiento">En seguimiento</option>
+                <option value="Cerrado">Cerrado</option>
+            </select>
+        </div>
+
+        <div>
+            <label for="stats-desde">Desde</label>
+            <input type="date" id="stats-desde">
+        </div>
+
+        <div>
+            <label for="stats-hasta">Hasta</label>
+            <input type="date" id="stats-hasta">
+        </div>
+
+    </div>
+
+    <div class="stats-actions">
+
+        <button type="button" id="stats-consultar">
+            Actualizar estadísticas
+        </button>
+
+        <button type="button" id="stats-limpiar">
+            Limpiar filtros
+        </button>
+
+    </div>
+
+    <div id="stats-message" role="status"></div>
+
+</div>
+
+<!-- INDICADORES GENERALES -->
+
+<div class="stats-grid">
+
+    <div class="stats-card">
+        <span>Total de incidencias</span>
+        <strong id="stats-total">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>Estudiantes reportados</span>
+        <strong id="stats-estudiantes">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>Casos pendientes</span>
+        <strong id="stats-pendientes">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>En revisión</span>
+        <strong id="stats-revision">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>En seguimiento</span>
+        <strong id="stats-seguimiento">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>Casos cerrados</span>
+        <strong id="stats-cerrados">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>Casos abiertos</span>
+        <strong id="stats-abiertos">--</strong>
+    </div>
+
+    <div class="stats-card">
+        <span>Porcentaje de cierre</span>
+        <strong id="stats-porcentaje">--</strong>
+    </div>
+
+</div>
+
+<!-- GRAFICOS ADICIONALES -->
+
+<div class="panel">
+    <h2>Incidencias por grado y paralelo</h2>
+    <div id="stats-curso-chart"></div>
+</div>
+
+<div class="panel">
+    <h2>Incidencias por tipo</h2>
+    <div id="stats-tipo-chart"></div>
+</div>
+
+<div class="panel">
+    <h2>Incidencias por usuario que reporta</h2>
+    <div id="stats-docente-chart"></div>
+</div>
+
+<div class="panel">
+    <h2>Evolución mensual de incidencias</h2>
+    <div id="stats-mes-chart"></div>
+</div>
+
+<div class="panel">
+    <h2>Incidencias por periodo lectivo</h2>
+    <div id="stats-periodo-chart"></div>
+</div>
+
+<!-- FIN DE INDICADORES SIGIE V2.3 -->
+
+
                 <div class="panel">
 
                     <h2>Incidencias por categoría</h2>
