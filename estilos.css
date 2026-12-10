@@ -1785,3 +1785,72 @@ tbody tr:hover {
 }
 
 /* FIN LOGOTIPO INSTITUCIONAL SIGIE V2.8 */
+
+/* =========================================
+   SIGIE V2.9
+   ENCABEZADO INSTITUCIONAL MEJORADO
+========================================= */
+
+.report-header {
+    position: relative;
+    min-height: 100px;
+    padding-left: 110px;
+    padding-right: 10px;
+    text-align: center;
+}
+
+.report-header img {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 110px;
+    height: 110px;
+    max-width: none;
+    max-height: none;
+    object-fit: contain;
+    margin: 0;
+}
+
+@media print {
+
+    body.sigie-print-report .report-header {
+        position: relative;
+        min-height: 28mm;
+        padding-left: 30mm;
+        padding-right: 2mm;
+        padding-bottom: 3mm;
+        break-inside: avoid;
+    }
+
+    body.sigie-print-report .report-header img {
+        position: absolute;
+        left: 0;
+        top: 45%;
+        transform: translateY(-50%);
+        width: 30mm;
+        height: 30mm;
+        max-width: none;
+        max-height: none;
+        margin: 0;
+        object-fit: contain;
+    }
+
+}
+
+@media screen and (max-width: 600px) {
+
+    .report-header {
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .report-header img {
+        position: static;
+        transform: none;
+        margin: 0 auto 10px;
+    }
+
+}
+
+/* FIN ENCABEZADO INSTITUCIONAL SIGIE V2.9 */
