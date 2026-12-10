@@ -1648,3 +1648,110 @@ tbody tr:hover {
 }
 
 /* FIN GENERACION DE INFORMES SIGIE V2.5 */
+
+/* =========================================
+   SIGIE V2.6
+   OPTIMIZACION DE INFORMES PDF
+========================================= */
+
+@media print {
+
+    @page {
+        size: A4 portrait;
+        margin: 15mm;
+    }
+
+    body.sigie-print-report .report-document {
+        font-family: Arial, sans-serif;
+        font-size: 10pt;
+        line-height: 1.35;
+        min-height: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    body.sigie-print-report .report-header {
+        padding-bottom: 10px;
+        margin-bottom: 12px;
+    }
+
+    body.sigie-print-report .report-header h1 {
+        font-size: 14pt;
+    }
+
+    body.sigie-print-report .report-header h2 {
+        font-size: 11pt;
+    }
+
+    body.sigie-print-report .report-title {
+        font-size: 12pt;
+        margin: 12px 0;
+    }
+
+    body.sigie-print-report .report-document p {
+        margin: 2px 0;
+        orphans: 2;
+        widows: 2;
+    }
+
+    body.sigie-print-report .report-section {
+        margin-bottom: 12px;
+        break-inside: auto;
+    }
+
+    body.sigie-print-report .report-section h3 {
+        font-size: 11pt;
+        margin: 8px 0;
+        padding-bottom: 4px;
+    }
+
+    body.sigie-print-report .report-summary {
+        gap: 7px;
+        margin: 10px 0;
+    }
+
+    body.sigie-print-report .report-summary-card {
+        padding: 8px 5px;
+    }
+
+    body.sigie-print-report .report-summary-card strong {
+        font-size: 19pt;
+    }
+
+    body.sigie-print-report .report-incidence {
+        padding: 9px;
+        margin: 10px 0;
+        break-inside: auto;
+        page-break-inside: auto;
+    }
+
+    body.sigie-print-report .report-followup {
+        padding: 7px 9px;
+        margin: 6px 0;
+        break-inside: avoid;
+        page-break-inside: avoid;
+        font-size: 9pt;
+        line-height: 1.3;
+    }
+
+    body.sigie-print-report .report-signatures {
+        margin-top: 35px;
+        gap: 35px;
+        break-inside: avoid;
+        break-after: avoid;
+    }
+
+    body.sigie-print-report .report-footer {
+        margin-top: 15px;
+        padding-top: 7px;
+        font-size: 8pt;
+        break-inside: avoid;
+    }
+
+    body.sigie-print-report .report-footer strong {
+        font-size: 11pt;
+    }
+
+}
+
+/* FIN OPTIMIZACION PDF SIGIE V2.6 */
