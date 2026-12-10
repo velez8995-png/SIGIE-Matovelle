@@ -1261,7 +1261,7 @@ if (
     $('report-content').replaceChildren(documento);
 
     $('report-pdf').disabled = false;
-
+$('report-excel').disabled = typeof XLSX === 'undefined';
 }
 
 // FIN DOCUMENTO INSTITUCIONAL A4
@@ -1539,6 +1539,388 @@ function prepararInformes() {
 
 // FIN ACTIVACION DE INFORMES Y PDF
 
+// ============================================
+// SIGIE V3.3 - EXPORTACION A EXCEL
+// ============================================
+
+function exportarInformeExcel() {
+
+    // 1. VALIDAR ACCESO Y SESION
+
+    if (
+        !accesoInformes() ||
+        !reporteActual ||
+        reporteActual.sesion !== revision ||
+        !$('report-content').querySelector(
+            '.report-document'
+        )
+    ) {
+
+        mensaje(
+            'report-message',
+            'Genere primero una vista previa del informe.',
+            'error'
+        );
+
+        return;
+    }
+
+    if (typeof XLSX === 'undefined') {
+
+        mensaje(
+            'report-message',
+            'La biblioteca de Excel no está disponible.',
+            'error'
+        );
+
+        return;
+    }
+
+    try {
+
+        const datos = reporteActual.datos;
+        const filtros = reporteActual.filtros;
+        const resumen = datos.resumen;
+
+        if (!Array.isArray(datos.registros) || !resumen) {
+            throw new Error('Estructura de informe inválida');
+        }
+
+        const registros = datos.registros;
+
+        const libro = XLSX.utils.book_new();
+
+        // FUNCION AUXILIAR PARA CREAR HOJAS
+
+        function agregarHoja(nombre, filas, anchos) {
+
+            const hoja = XLSX.utils.aoa_to_sheet(filas);
+
+            hoja['!cols'] = anchos.map(
+                ancho => ({ wch: ancho })
+            );
+
+            XLSX.utils.book_append_sheet(
+                libro,
+                hoja,
+                nombre
+            );
+        }
+
+        // OBTENER CAMPOS VISIBLES DEL INFORME
+
+        function camposVisibles(elemento) {
+
+            const campos = {};
+
+            for (const p of elemento.children) {
+
+                if (p.tagName !== 'P') continue;
+
+                const etiqueta = p.querySelector('strong');
+
+                if (!etiqueta) continue;
+
+                const nombre = etiqueta.textContent
+                    .replace(/:\s*$/, '')
+                    .trim();
+
+                campos[nombre] = p.textContent
+                    .slice(etiqueta.textContent.length)
+                    .trim();
+            }
+
+            return campos;
+        }
+
+        const tarjetas = Array.from(
+            $('report-content').querySelectorAll(
+                '.report-incidence'
+            )
+        );
+
+        if (tarjetas.length !== registros.length) {
+            throw new Error('Vista previa inconsistente');
+        }
+
+        // 2. HOJA RESUMEN
+
+        const filasResumen = [
+
+            ['UNIDAD EDUCATIVA JULIO MARÍA MATOVELLE'],
+            ['DEPARTAMENTO DE INSPECCIÓN'],
+            ['SIGIE-MATOVELLE'],
+            ['Documento confidencial - Uso institucional'],
+            [],
+            ['Tipo de informe', filtros.tipo],
+            ['Periodo lectivo', $('report-periodo').value],
+            ['Fecha de emisión', new Date().toLocaleString('es-EC')],
+            ['Elaborado por', $('user-name').textContent],
+            [],
+            ['INDICADOR', 'VALOR'],
+            ['Total de incidencias', resumen.total],
+            ['Estudiantes reportados', resumen.estudiantes_reportados],
+            ['Pendientes', resumen.pendientes],
+            ['En revisión', resumen.en_revision],
+            ['En seguimiento', resumen.en_seguimiento],
+            ['Casos cerrados', resumen.cerrados],
+            ['Casos abiertos', resumen.abiertos],
+            ['Porcentaje de cierre (%)', resumen.porcentaje_cierre]
+
+        ];
+
+        if (filtros.tipo === 'individual') {
+
+            filasResumen.push(
+
+                [
+                    'Seguimientos realizados',
+                    datos.total_seguimientos ?? ''
+                ],
+
+                [
+                    'Notificaciones al representante',
+                    datos.total_notificaciones ?? ''
+                ]
+
+            );
+
+        }
+
+        agregarHoja(
+            'Resumen',
+            filasResumen,
+            [65, 45]
+        );
+
+        // 3. HOJA INCIDENCIAS
+
+        const filasIncidencias = [[
+
+            'Código',
+            'Fecha',
+            'Estudiante',
+            'Curso',
+            'Asignatura',
+            'Reportado por',
+            'Categoría',
+            'Tipo de incidencia',
+            'Estado',
+            'Descripción',
+            'Acción inmediata',
+            'Fecha de cierre',
+            'Responsable del cierre'
+
+        ]];
+
+        const camposIncidencias = [
+
+            'Fecha',
+            'Estudiante',
+            'Curso',
+            'Asignatura',
+            'Reportado por',
+            'Categoría',
+            'Tipo de incidencia',
+            'Estado',
+            'Descripción',
+            'Acción inmediata',
+            'Fecha de cierre',
+            'Responsable del cierre'
+
+        ];
+
+        tarjetas.forEach((tarjeta, i) => {
+
+            const campos = camposVisibles(tarjeta);
+
+            filasIncidencias.push([
+
+                registros[i].codigo ?? '',
+
+                ...camposIncidencias.map(
+                    campo => campos[campo] ?? ''
+                )
+
+            ]);
+
+        });
+
+        agregarHoja(
+            'Incidencias',
+            filasIncidencias,
+            [25, 18, 38, 25, 25, 30, 30, 30,
+             20, 70, 70, 28, 30]
+        );
+
+        // 4. HOJA SEGUIMIENTOS
+
+        const filasSeguimientos = [[
+
+            'Código de incidencia',
+            'Fecha',
+            'Responsable',
+            'Intervención',
+            'Descripción',
+            'Acuerdos',
+            'Compromisos',
+            'Resultado',
+            'Próximo seguimiento',
+            'Representante notificado'
+
+        ]];
+
+        if (filtros.incluir_seguimientos) {
+
+            tarjetas.forEach((tarjeta, i) => {
+
+                const seguimientos =
+                    tarjeta.querySelectorAll(
+                        '.report-followup'
+                    );
+
+                for (const seguimiento of seguimientos) {
+
+                    const campos =
+                        camposVisibles(seguimiento);
+
+                    filasSeguimientos.push([
+
+                        registros[i].codigo ?? '',
+                        campos['Fecha'] ?? '',
+                        campos['Responsable'] ?? '',
+
+                        seguimiento.querySelector('strong')
+                            ?.textContent ?? '',
+
+                        campos['Descripción'] ?? '',
+                        campos['Acuerdos'] ?? '',
+                        campos['Compromisos'] ?? '',
+                        campos['Resultado'] ?? '',
+                        campos['Próximo seguimiento'] ?? '',
+                        campos['Representante notificado'] ?? ''
+
+                    ]);
+
+                }
+
+            });
+
+        } else {
+
+            filasSeguimientos.push([
+                'Historial no incluido por el usuario'
+            ]);
+
+        }
+
+        agregarHoja(
+            'Seguimientos',
+            filasSeguimientos,
+            [25, 25, 30, 30, 70, 60, 60, 60, 25, 25]
+        );
+
+        // 5. HOJA ESTADISTICAS
+
+        const filasEstadisticas = [[
+
+            'Clasificación',
+            'Descripción',
+            'Total',
+            'Porcentaje (%)'
+
+        ]];
+
+        const clasificaciones = [
+
+            'Categoría',
+            'Tipo de incidencia',
+            'Estado',
+            'Curso',
+            'Asignatura',
+            'Reportado por'
+
+        ];
+
+        for (const clasificacion of clasificaciones) {
+
+            const grupos = new Map();
+
+            for (const tarjeta of tarjetas) {
+
+                const campos = camposVisibles(tarjeta);
+
+                const clave =
+                    campos[clasificacion] || 'No registrado';
+
+                grupos.set(
+                    clave,
+                    (grupos.get(clave) || 0) + 1
+                );
+
+            }
+
+            for (const [nombre, total] of grupos) {
+
+                filasEstadisticas.push([
+
+                    clasificacion,
+                    nombre,
+                    total,
+
+                    registros.length
+                        ? Number(
+                            (total / registros.length * 100)
+                                .toFixed(2)
+                        )
+                        : 0
+
+                ]);
+
+            }
+
+        }
+
+        agregarHoja(
+            'Estadísticas',
+            filasEstadisticas,
+            [30, 50, 15, 20]
+        );
+
+        // 6. DESCARGAR ARCHIVO EXCEL
+
+        const nombreArchivo =
+            'SIGIE-Informe-' +
+            filtros.tipo + '-' +
+            new Date().toISOString().slice(0, 10) +
+            '.xlsx';
+
+        XLSX.writeFile(libro, nombreArchivo);
+
+        mensaje(
+            'report-message',
+            'Informe Excel generado correctamente.',
+            'success'
+        );
+
+    } catch (error) {
+
+        mensaje(
+            'report-message',
+            'No fue posible exportar el informe a Excel.',
+            'error'
+        );
+
+    }
+
+}
+
+// FIN EXPORTACION A EXCEL SIGIE V3.3
+
 
 preparar();
 prepararInformes();
+$('report-excel').addEventListener(
+    'click',
+    exportarInformeExcel
+);
