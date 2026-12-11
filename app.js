@@ -308,11 +308,13 @@ function configurarTipoInforme() {
 
     }
 
-    $('report-incluir-seguimientos').disabled =
-        !individual;
+   
+// SEGUIMIENTOS OPCIONALES - SIGIE V3.6
 
-    $('report-incluir-seguimientos').checked =
-        individual;
+$('report-incluir-seguimientos').disabled = false;
+
+$('report-incluir-seguimientos').checked = individual;
+
 
     mensaje('report-message', '');
 
@@ -452,9 +454,10 @@ function obtenerFiltrosInforme() {
         desde,
         hasta,
 
-        incluir_seguimientos:
-            tipo === 'individual' &&
-            $('report-incluir-seguimientos').checked,
+      
+incluir_seguimientos:
+    $('report-incluir-seguimientos').checked,
+
 
         incluir_firmas:
             $('report-incluir-firmas').checked
@@ -528,22 +531,25 @@ async function generarInforme() {
 
             resultado = comprobar(
 
-                await db.rpc(
-                    'generar_informe_incidencias',
-                    {
-                        p_busqueda: null,
-                        p_grado: filtros.grado,
-                        p_paralelo: filtros.paralelo,
-                        p_docente: filtros.docente,
-                        p_categoria_id:
-                            filtros.categoria_id,
-                        p_estado: filtros.estado,
-                        p_desde: filtros.desde,
-                        p_hasta: filtros.hasta,
-                        p_periodo: filtros.periodo,
-                        p_estudiante_id: null
-                    }
-                )
+              
+await db.rpc(
+    'generar_informe_general_detallado',
+    {
+        p_busqueda: null,
+        p_grado: filtros.grado,
+        p_paralelo: filtros.paralelo,
+        p_docente: filtros.docente,
+        p_categoria_id:
+            filtros.categoria_id,
+        p_estado: filtros.estado,
+        p_desde: filtros.desde,
+        p_hasta: filtros.hasta,
+        p_periodo: filtros.periodo,
+        p_estudiante_id: null,
+        p_incluir_seguimientos:
+            filtros.incluir_seguimientos
+    }
+)
 
             );
 
@@ -1090,10 +1096,8 @@ if (filtros.tipo === 'individual') {
 
 // INFORMACION DEL CIERRE DE INCIDENCIA
 
-if (
-    filtros.tipo === 'individual' &&
-    r.estado === 'Cerrado'
-) {
+
+if (r.estado === 'Cerrado') {
 
     campoDocumento(
         tarjeta,
