@@ -1543,7 +1543,7 @@ function prepararInformes() {
 // SIGIE V3.3 - EXPORTACION A EXCEL
 // ============================================
 
-function exportarInformeExcel() {
+async function exportarInformeExcel() {
 
     // 1. VALIDAR ACCESO Y SESION
 
@@ -2053,7 +2053,10 @@ if (
             new Date().toISOString().slice(0, 10) +
             '.xlsx';
 
-        XLSX.writeFile(libro, nombreArchivo);
+      await descargarExcelInstitucional(
+    libro,
+    nombreArchivo
+);
 
         mensaje(
             'report-message',
@@ -2074,6 +2077,397 @@ if (
 }
 
 // FIN EXPORTACION A EXCEL SIGIE V3.3
+
+// =============================================
+// SIGIE V3.5 - DISEÑO INSTITUCIONAL EXCEL
+// =============================================
+
+async function descargarExcelInstitucional(
+    libro,
+    nombreArchivo
+) {
+
+    const informeOriginal = reporteActual;
+    const sesionOriginal = revision;
+
+    if (typeof ExcelJS === 'undefined') {
+        throw new Error('ExcelJS no disponible');
+    }
+
+    const colores = {
+        vino: 'FF73253E',
+        azul: 'FF203653',
+        dorado: 'FFD4B477',
+        blanco: 'FFFFFFFF',
+        gris: 'FFF3F5F8',
+        borde: 'FFDCE2EA',
+        texto: 'FF243247',
+        verde: 'FFE2F0D9',
+        amarillo: 'FFFFF2CC',
+        rojo: 'FFFCE4D6'
+    };
+
+    const archivoBase = XLSX.write(libro, {
+        bookType: 'xlsx',
+        type: 'array'
+    });
+
+    const excel = new ExcelJS.Workbook();
+
+    await excel.xlsx.load(archivoBase);
+
+    excel.creator = 'SIGIE-Matovelle';
+    excel.created = new Date();
+
+    // FORMATO GENERAL DE LAS HOJAS
+
+    excel.eachSheet(hoja => {
+
+        hoja.properties.defaultRowHeight = 23;
+
+        hoja.views = [{
+            showGridLines: false
+        }];
+
+        hoja.eachRow((fila, numero) => {
+
+            fila.eachCell(
+                { includeEmpty: true },
+                celda => {
+
+                    celda.font = {
+                        name: 'Calibri',
+                        size: 11,
+                        color: { argb: colores.texto }
+                    };
+
+                    celda.alignment = {
+                        vertical: 'middle',
+                        horizontal: 'left',
+                        wrapText: true
+                    };
+
+                    celda.border = {
+                        bottom: {
+                            style: 'thin',
+                            color: {
+                                argb: colores.borde
+                            }
+                        }
+                    };
+
+                    if (numero % 2 === 0) {
+
+                        celda.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: {
+                                argb: colores.gris
+                            }
+                        };
+
+                    }
+
+                }
+            );
+
+        });
+
+        // FORMATO DE ENCABEZADOS
+
+        function encabezado(numero, color) {
+
+            const fila = hoja.getRow(numero);
+
+            for (
+                let c = 1;
+                c <= hoja.columnCount;
+                c++
+            ) {
+
+                const celda = fila.getCell(c);
+
+                celda.fill = {
+                    type: 'pattern',
+                    pattern: 'solid',
+                    fgColor: { argb: color }
+                };
+
+                celda.font = {
+                    name: 'Calibri',
+                    size: 11,
+                    bold: true,
+                    color: {
+                        argb: colores.blanco
+                    }
+                };
+
+                celda.alignment = {
+                    vertical: 'middle',
+                    horizontal: 'center',
+                    wrapText: true
+                };
+
+            }
+
+            fila.height = 30;
+
+        }
+
+        // HOJA RESUMEN
+
+        if (hoja.name === 'Resumen') {
+
+            for (let f = 1; f <= 3; f++) {
+
+                hoja.mergeCells(f, 1, f, 2);
+
+                encabezado(f, colores.vino);
+
+            }
+
+            hoja.getCell('A1').font = {
+                name: 'Calibri',
+                size: 14,
+                bold: true,
+                color: {
+                    argb: colores.blanco
+                }
+            };
+
+            hoja.getRow(1).height = 35;
+
+            hoja.mergeCells('A4:B4');
+
+            hoja.getCell('A4').font = {
+                italic: true,
+                size: 10,
+                color: {
+                    argb: colores.vino
+                }
+            };
+
+            hoja.getCell('A4').alignment = {
+                horizontal: 'center'
+            };
+
+            hoja.eachRow((fila, numero) => {
+
+                const texto = String(
+                    fila.getCell(1).value ?? ''
+                );
+
+                if (
+                    texto.startsWith('1.') ||
+                    texto.startsWith('2.')
+                ) {
+
+                    encabezado(
+                        numero,
+                        colores.azul
+                    );
+
+                }
+
+                if (texto === 'INDICADOR') {
+
+                    encabezado(
+                        numero,
+                        colores.vino
+                    );
+
+                }
+
+                if (numero > 4 &&
+                    !texto.startsWith('1.') &&
+                    !texto.startsWith('2.') &&
+                    texto !== 'INDICADOR'
+                ) {
+
+                    fila.getCell(1).font = {
+                        name: 'Calibri',
+                        size: 11,
+                        bold: true,
+                        color: {
+                            argb: colores.azul
+                        }
+                    };
+
+                }
+
+            });
+
+            hoja.getColumn(1).width = 48;
+            hoja.getColumn(2).width = 55;
+
+            hoja.properties.tabColor = {
+                argb: colores.vino
+            };
+
+            const pie = hoja.addRow([
+                'Somos Matovelle'
+            ]);
+
+            hoja.mergeCells(
+                pie.number, 1,
+                pie.number, 2
+            );
+
+            encabezado(
+                pie.number,
+                colores.vino
+            );
+
+        } else {
+
+            // HOJAS DE REGISTROS
+
+            encabezado(1, colores.azul);
+
+            hoja.views = [{
+                state: 'frozen',
+                ySplit: 1,
+                showGridLines: false
+            }];
+
+            const hojaOriginal =
+                libro.Sheets[hoja.name];
+
+            if (
+                hojaOriginal &&
+                hojaOriginal['!autofilter']
+            ) {
+
+                hoja.autoFilter =
+                    hojaOriginal['!autofilter'].ref;
+
+            }
+
+            hoja.properties.tabColor = {
+                argb: colores.azul
+            };
+
+            // COLORES SEGUN EL ESTADO
+
+            hoja.eachRow((fila, numero) => {
+
+                if (numero === 1) return;
+
+                let altura = 23;
+
+                fila.eachCell((celda, columna) => {
+
+                    const texto = String(
+                        celda.value ?? ''
+                    );
+
+                    const ancho =
+                        hoja.getColumn(columna).width
+                        || 20;
+
+                    const lineas = texto
+                        .split('\n')
+                        .reduce(
+                            (total, linea) =>
+                                total + Math.max(
+                                    1,
+                                    Math.ceil(
+                                        linea.length /
+                                        Math.max(1, ancho - 2)
+                                    )
+                                ),
+                            0
+                        );
+
+                    altura = Math.max(
+                        altura,
+                        lineas * 16
+                    );
+
+                    const titulo = String(
+                        hoja.getRow(1)
+                            .getCell(columna).value ?? ''
+                    );
+
+                    if (titulo !== 'Estado') return;
+
+                    const estadosColor = {
+                        'Cerrado': colores.verde,
+                        'Pendiente': colores.rojo,
+                        'En revisión': colores.amarillo,
+                        'En seguimiento': colores.amarillo
+                    };
+
+                    if (estadosColor[texto]) {
+
+                        celda.fill = {
+                            type: 'pattern',
+                            pattern: 'solid',
+                            fgColor: {
+                                argb: estadosColor[texto]
+                            }
+                        };
+
+                        celda.font = {
+                            bold: true,
+                            color: {
+                                argb: colores.azul
+                            }
+                        };
+
+                    }
+
+                });
+
+                fila.height = Math.min(
+                    altura,
+                    409
+                );
+
+            });
+
+        }
+
+    });
+
+    // GENERAR ARCHIVO CON ESTILOS
+
+    const buffer = await excel.xlsx.writeBuffer();
+
+    // VERIFICAR QUE EL INFORME SIGA VIGENTE
+
+    if (
+        !accesoInformes() ||
+        revision !== sesionOriginal ||
+        reporteActual !== informeOriginal
+    ) {
+        throw new Error('Informe no vigente');
+    }
+
+    const blob = new Blob([buffer], {
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+
+    const url = URL.createObjectURL(blob);
+
+    const enlace = document.createElement('a');
+
+    enlace.href = url;
+    enlace.download = nombreArchivo;
+
+    document.body.appendChild(enlace);
+
+    enlace.click();
+    enlace.remove();
+
+    setTimeout(() => {
+        URL.revokeObjectURL(url);
+    }, 1000);
+
+}
+
+// FIN DISEÑO INSTITUCIONAL EXCEL SIGIE V3.5
+
 
 
 preparar();
