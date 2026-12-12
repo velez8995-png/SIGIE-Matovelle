@@ -66,22 +66,343 @@ let statsTurno=0;
 const statsFiltros={periodo:'p_periodo',grado:'p_grado',paralelo:'p_paralelo',docente:'p_docente',categoria:'p_categoria_id',estado:'p_estado',desde:'p_desde',hasta:'p_hasta'};
 const statsIndicadores={total:'total',estudiantes:'estudiantes_reportados',pendientes:'pendientes',revision:'en_revision',seguimiento:'en_seguimiento',cerrados:'cerrados',abiertos:'casos_abiertos',porcentaje:'porcentaje_cierre'};
 const statsGraficos=['stats-curso-chart','stats-tipo-chart','stats-docente-chart','stats-mes-chart','stats-periodo-chart','category-chart','status-chart','course-chart'];
-function limpiarEstadisticas(reset=false){
- statsTurno++;
- for(const id of Object.keys(statsIndicadores)){const e=$('stats-'+id);if(e)e.textContent='—';}
- for(const id of statsGraficos)$(id)?.replaceChildren();
- if(reset){for(const id of Object.keys(statsFiltros)){const e=$('stats-'+id);if(e)e.value='';}if($('stats-categoria'))llenarSelect('stats-categoria',[],'Todas');if($('stats-message'))mensaje('stats-message','');if($('stats-consultar'))$('stats-consultar').disabled=false;}
+
+function limpiarEstadisticas(reset = false) {
+
+    statsTurno++;
+
+    // Limpiar los indicadores estadisticos.
+
+    for (const id of Object.keys(statsIndicadores)) {
+
+        const e = $('stats-' + id);
+
+        if (e) e.textContent = '—';
+
+    }
+
+    // Limpiar los graficos.
+
+    for (const id of statsGraficos) {
+
+        $(id)?.replaceChildren();
+
+    }
+
+    if (reset) {
+
+        // Restablecer todos los filtros.
+
+        for (const id of Object.keys(statsFiltros)) {
+
+            const e = $('stats-' + id);
+
+            if (e) e.value = '';
+
+        }
+
+        // Eliminar los catalogos institucionales.
+
+        const filtros = {
+
+            'stats-periodo': 'Todos los periodos',
+
+            'stats-grado': 'Todos los cursos',
+
+            'stats-paralelo': 'Todos los paralelos',
+
+            'stats-docente': 'Todos los usuarios'
+
+        };
+
+        for (const [id, texto] of Object.entries(filtros)) {
+
+            const campo = $(id);
+
+            if (campo) {
+
+                campo.replaceChildren(
+                    new Option(texto, '')
+                );
+
+                campo.onchange = null;
+
+            }
+
+        }
+
+        // Restablecer las categorias.
+
+        if ($('stats-categoria')) {
+
+            llenarSelect(
+                'stats-categoria',
+                [],
+                'Todas'
+            );
+
+        }
+
+        // Limpiar mensajes y habilitar la consulta.
+
+        if ($('stats-message')) {
+
+            mensaje('stats-message', '');
+
+        }
+
+        if ($('stats-consultar')) {
+
+            $('stats-consultar').disabled = false;
+
+        }
+
+    }
+
 }
+
 function graficoEstadistico(id,datos,etiqueta,color){
  const e=$(id);if(!e)return;e.replaceChildren();
  if(!Array.isArray(datos)||!datos.length){e.append(nodo('p','Sin registros para los filtros seleccionados.','stats-empty'));return;}
  const max=Math.max(1,...datos.map(r=>Number(r.total)||0));
  for(const r of datos){const n=Math.max(0,Number(r.total)||0);const fila=nodo('div',null,'stats-chart-row');const label=nodo('div',null,'stats-chart-label');label.append(nodo('span',etiqueta(r)),nodo('strong',String(n)));const track=nodo('div',null,'stats-chart-track');const bar=nodo('div',null,'stats-chart-bar');bar.style.width=Math.min(100,n/max*100)+'%';bar.style.backgroundColor=color;track.append(bar);fila.append(label,track);e.append(fila);}
 }
+
+// ==================================================
+// SIGIE - FILTROS ESTADISTICOS INTELIGENTES
+// ==================================================
+
+function llenarFiltroEstadistico(id, valores, texto) {
+
+    const select = $(id);
+
+    const anterior = select.value;
+
+    const opciones = [...new Set(
+        valores.filter(v =>
+            typeof v === 'string' && v.trim()
+        )
+    )].sort((a, b) =>
+        a.localeCompare(b, 'es', {numeric: true})
+    );
+
+    select.replaceChildren(
+        new Option(texto, '')
+    );
+
+    for (const valor of opciones) {
+
+        select.add(new Option(valor, valor));
+
+    }
+
+    select.value = opciones.includes(anterior)
+        ? anterior
+        : '';
+
+}
+
+
+async function cargarFiltrosEstadisticos() {
+
+    if (!perfil ||
+        !rolesEstadisticas.includes(perfil.rol)) {
+
+        return false;
+
+    }
+
+    const sesion = revision;
+    const solicitud = statsTurno;
+
+    const vigente = () =>
+        sesion === revision &&
+        solicitud === statsTurno &&
+        perfil &&
+        rolesEstadisticas.includes(perfil.rol);
+
+    try {
+
+        const datos = comprobar(
+
+            await db.rpc(
+                'obtener_filtros_institucionales'
+            )
+
+        );
+
+        if (!vigente()) return false;
+
+        if (!Array.isArray(datos?.periodos) ||
+            !Array.isArray(datos?.cursos) ||
+            !Array.isArray(datos?.usuarios)) {
+
+            throw new Error('Catalogos invalidos');
+
+        }
+
+
+        llenarFiltroEstadistico(
+
+            'stats-periodo',
+
+            datos.periodos.map(p => p.nombre),
+
+            'Todos los periodos'
+
+        );
+
+
+        function actualizarParalelos() {
+
+            if (sesion !== revision ||
+                !perfil ||
+                !rolesEstadisticas.includes(perfil.rol)) {
+                return;
+            }
+
+            const periodo =
+                $('stats-periodo').value;
+
+            const grado =
+                $('stats-grado').value;
+
+            const cursos = datos.cursos.filter(c =>
+
+                (!periodo || c.periodo === periodo) &&
+
+                (!grado || c.grado === grado)
+
+            );
+
+            llenarFiltroEstadistico(
+
+                'stats-paralelo',
+
+                cursos.map(c => c.paralelo),
+
+                'Todos los paralelos'
+
+            );
+
+        }
+
+
+        function actualizarGrados() {
+
+            if (sesion !== revision ||
+                !perfil ||
+                !rolesEstadisticas.includes(perfil.rol)) {
+                return;
+            }
+
+            const periodo =
+                $('stats-periodo').value;
+
+            const cursos = datos.cursos.filter(c =>
+
+                !periodo || c.periodo === periodo
+
+            );
+
+            llenarFiltroEstadistico(
+
+                'stats-grado',
+
+                cursos.map(c => c.grado),
+
+                'Todos los cursos'
+
+            );
+
+            actualizarParalelos();
+
+        }
+
+
+        llenarFiltroEstadistico(
+
+            'stats-docente',
+
+            datos.usuarios.map(u => u.nombre),
+
+            'Todos los usuarios'
+
+        );
+
+
+        $('stats-periodo').onchange = () => {
+
+            $('stats-grado').value = '';
+
+            $('stats-paralelo').value = '';
+
+            actualizarGrados();
+
+        };
+
+
+        $('stats-grado').onchange = () => {
+
+            $('stats-paralelo').value = '';
+
+            actualizarParalelos();
+
+        };
+
+
+        actualizarGrados();
+
+        return true;
+
+
+    } catch (e) {
+
+        if (vigente()) {
+
+            mensaje(
+
+                'stats-message',
+
+                'No se pudieron cargar los filtros institucionales.',
+
+                'error'
+
+            );
+
+        }
+
+        return false;
+
+    }
+
+}
+
+// FIN DE FILTROS ESTADISTICOS INTELIGENTES
+
+
 async function cargarEstadisticas(){
  if(!perfil||!rolesEstadisticas.includes(perfil.rol)||!$('stats-consultar'))return;
  limpiarEstadisticas();const solicitud=statsTurno,sesion=revision;
  const vigente=()=>solicitud===statsTurno&&sesion===revision&&perfil&&rolesEstadisticas.includes(perfil.rol);
+
+ // Cargar los filtros inteligentes desde Supabase.
+ $('stats-consultar').disabled = true;
+
+ mensaje(
+     'stats-message',
+     'Cargando filtros institucionales...'
+ );
+
+ const filtrosCargados = await cargarFiltrosEstadisticos();
+
+ if (!vigente()) return;
+
+ if (!filtrosCargados) {
+     $('stats-consultar').disabled = false;
+     return;
+ }
+
  const cat=$('stats-categoria'),prev=cat.value;llenarSelect('stats-categoria',categorias,'Todas');cat.value=prev;if(cat.selectedIndex<0)cat.value='';
  const params=Object.fromEntries(Object.entries(statsFiltros).map(([k,v])=>[v,$('stats-'+k).value.trim()||null]));
  if(params.p_desde&&params.p_hasta&&params.p_desde>params.p_hasta){mensaje('stats-message','La fecha inicial no puede ser posterior a la final.','error');$('stats-consultar').disabled=false;return;}
@@ -103,7 +424,37 @@ async function cargarEstadisticas(){
  }catch(e){if(vigente()){limpiarEstadisticas();mensaje('stats-message',errorTexto(),'error');$('stats-consultar').disabled=false;}}
  finally{if(vigente())$('stats-consultar').disabled=false;}
 }
-function prepararEstadisticas(){if(!$('stats-consultar'))return;$('stats-consultar').onclick=()=>cargarEstadisticas();$('stats-limpiar').onclick=()=>{for(const id of Object.keys(statsFiltros))$('stats-'+id).value='';cargarEstadisticas();};}
+
+function prepararEstadisticas() {
+
+    if (!$('stats-consultar')) return;
+
+    $('stats-consultar').onclick = () => {
+
+        cargarEstadisticas();
+
+    };
+
+    $('stats-limpiar').onclick = () => {
+
+        if (!perfil ||
+            !rolesEstadisticas.includes(perfil.rol)) {
+            return;
+        }
+
+        for (const id of Object.keys(statsFiltros)) {
+
+            const campo = $('stats-' + id);
+
+            if (campo) campo.value = '';
+
+        }
+
+        cargarEstadisticas();
+
+    };
+
+}
 
 // ==========================================
 // SIGIE V2.5 - BUSCADOR PARA INFORMES
