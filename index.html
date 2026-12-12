@@ -1222,47 +1222,53 @@
                 Periodo lectivo
             </label>
 
-            <input
-                type="text"
-                id="report-periodo"
-                placeholder="2026-2027"
-            >
-        </div>
-
-        <div id="report-student-field">
-
-            <label for="report-student">
-                Buscar estudiante
-            </label>
-
-            <input
-                type="search"
-                id="report-student"
-                placeholder="Nombres, apellidos o código"
-                autocomplete="off"
-            >
-
-            <div id="report-student-results"></div>
-
-            <input
-                type="hidden"
-                id="report-student-id"
-            >
-
-            <div id="report-student-selected"></div>
+           
+<select id="report-periodo">
+    <option value="">Todos los periodos</option>
+</select>
 
         </div>
+
+  
+<div id="report-student-field" class="search-container">
+
+    <label for="report-student">
+        Buscar estudiante
+    </label>
+
+    <input
+        type="search"
+        id="report-student"
+        placeholder="Escriba nombres, apellidos o código..."
+        autocomplete="off"
+        aria-controls="report-student-results"
+    >
+
+    <div
+        id="report-student-results"
+        class="search-results"
+        aria-live="polite"
+    ></div>
+
+    <input
+        type="hidden"
+        id="report-student-id"
+    >
+
+    <div id="report-student-selected"></div>
+
+</div>
 
         <div>
             <label for="report-grado">
                 Grado o curso
             </label>
 
-            <input
-                type="text"
-                id="report-grado"
-                placeholder="Todos los cursos"
-            >
+      
+<select id="report-grado">
+    <option value="">Todos los cursos</option>
+</select>
+
         </div>
 
         <div>
@@ -1270,11 +1276,11 @@
                 Paralelo
             </label>
 
-            <input
-                type="text"
-                id="report-paralelo"
-                placeholder="Todos"
-            >
+ 
+<select id="report-paralelo">
+    <option value="">Todos los paralelos</option>
+</select>
+
         </div>
 
         <div>
@@ -1282,11 +1288,25 @@
                 Usuario que reporta
             </label>
 
-            <input
-                type="text"
-                id="report-docente"
-                placeholder="Nombres o apellidos"
-            >
+      
+<div class="search-container">
+
+    <input
+        type="search"
+        id="report-docente"
+        placeholder="Escriba nombres o apellidos..."
+        autocomplete="off"
+        aria-controls="report-docente-results"
+    >
+
+    <div
+        id="report-docente-results"
+        class="search-results"
+        aria-live="polite"
+    ></div>
+
+</div>
+
         </div>
 
         <div>
