@@ -18,7 +18,9 @@ function reiniciarRegistro(){busquedaRevision++;$('incidence-form').reset();limp
 function seleccionar(s){seleccionado=s; const mapa={'student-id':'estudiante_id','matricula-id':'matricula_id','student-name':'apellidos_nombres','student-grade':'grado','student-parallel':'paralelo','student-tutor':'tutor','student-representative':'representante','student-period':'periodo_lectivo','student-code':'codigo_estudiante'};for(const [id,k] of Object.entries(mapa))$(id).value=s[k]||'';$('student-search').value=s.apellidos_nombres;$('student-results').replaceChildren();mensaje('student-search-status','Estudiante seleccionado.','success');$('save-incidence').disabled=false;}
 function instalarBuscador(inputId,resultId,esHistorial){let timer;$(inputId).addEventListener('input',()=>{clearTimeout(timer);const q=$(inputId).value.trim();const turno=esHistorial?++historialRevision:++busquedaRevision;const sesion=revision;$(resultId).replaceChildren();if(!esHistorial){limpiarAlumno();mensaje('student-search-status','');}else $('student-history').replaceChildren();if(q.length<2||!perfil)return;timer=setTimeout(async()=>{try{const datos=comprobar(await db.rpc('buscar_estudiantes',{p_busqueda:q}));if(sesion!==revision||turno!==(esHistorial?historialRevision:busquedaRevision))return;$(resultId).replaceChildren();if(!datos.length)$(resultId).append(nodo('p','Sin coincidencias autorizadas.'));for(const s of datos){const b=boton('',()=>{if(esHistorial){historialRevision++;$(inputId).value=s.apellidos_nombres;$(resultId).replaceChildren();mostrarHistorial(s);}else{busquedaRevision++;seleccionar(s);}});b.className='search-item';b.append(nodo('strong',s.apellidos_nombres),nodo('small',`${s.grado} · ${s.paralelo}`));$(resultId).append(b);}}catch(e){if(sesion===revision&&turno===(esHistorial?historialRevision:busquedaRevision))$(resultId).replaceChildren(nodo('p',errorTexto()));}},300);});}
 async function catalogos(){const r=await Promise.all([db.from('asignaturas').select('id,nombre').order('nombre'),db.from('categorias_incidencias').select('id,nombre').order('nombre'),db.from('tipos_incidencias').select('id,nombre,categoria_id').order('nombre')]);[materias,categorias,tipos]=r.map(comprobar);llenarSelect('subject',materias,'Seleccione una asignatura');llenarSelect('category',categorias,'Seleccione una categoría');}
-function limpiarPantalla(){limpiarEstadisticas(true);consultaTurno++;consultaOffset=0;for(const id of ['filter-search','filter-grade','filter-parallel','filter-teacher','filter-category','filter-status','filter-start','filter-end'])if($(id))$(id).value='';revision++;busquedaRevision++;historialRevision++;perfil=null;seleccionado=null;tipos=[];categorias=[];materias=[];$('app-screen').hidden=true;$('login-screen').hidden=false;$('login-form').reset();$('password').type='password';$('toggle-password').textContent='Mostrar';for(const id of ['recent-incidences','incidences-table','history-results','student-history','tracking-list','student-results','category-chart','status-chart','course-chart','report-content'])$(id).replaceChildren();for(const id of ['total-incidencias','total-pendientes','total-revision','total-seguimiento','total-cerrados'])$(id).textContent='—';for(const id of ['user-name','user-role'])$(id).textContent='';$('tracking-form').reset();$('tracking-incidence-id').value='';$('status-observation').value='';$('tracking-form-container').hidden=true; $('history-search').value='';$('filter-search').value='';$('filter-status').value='';$('filter-start').value='';$('filter-end').value='';reiniciarRegistro();mensaje('tracking-message','');}
+
+function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
+consultaTurno++;consultaOffset=0;for(const id of ['filter-search','filter-grade','filter-parallel','filter-teacher','filter-category','filter-status','filter-start','filter-end'])if($(id))$(id).value='';revision++;busquedaRevision++;historialRevision++;perfil=null;seleccionado=null;tipos=[];categorias=[];materias=[];$('app-screen').hidden=true;$('login-screen').hidden=false;$('login-form').reset();$('password').type='password';$('toggle-password').textContent='Mostrar';for(const id of ['recent-incidences','incidences-table','history-results','student-history','tracking-list','student-results','category-chart','status-chart','course-chart','report-content'])$(id).replaceChildren();for(const id of ['total-incidencias','total-pendientes','total-revision','total-seguimiento','total-cerrados'])$(id).textContent='—';for(const id of ['user-name','user-role'])$(id).textContent='';$('tracking-form').reset();$('tracking-incidence-id').value='';$('status-observation').value='';$('tracking-form-container').hidden=true; $('history-search').value='';$('filter-search').value='';$('filter-status').value='';$('filter-start').value='';$('filter-end').value='';reiniciarRegistro();mensaje('tracking-message','');}
 async function iniciar(session){const turno=++revision;if(!session){limpiarPantalla();return;}const p=comprobar(await db.from('usuarios').select('id,apellidos_nombres,rol,activo').eq('id',session.user.id).eq('activo',true).maybeSingle());if(turno!==revision)return;if(!p||!['inspeccion','docente','tutor','autoridad','administrador'].includes(p.rol))throw Error('Perfil no autorizado');perfil=p;await catalogos();if(turno!==revision)return;$('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;$('login-screen').hidden=true;$('app-screen').hidden=false;for(const b of document.querySelectorAll('[data-page]')){const page=b.dataset.page;b.hidden=page==='registro'?!rolesRegistro.includes(p.rol):page==='seguimiento'?!rolesSeguimiento.includes(p.rol):page==='administracion'?p.rol!=='administrador':p.rol==='administrador'||((page==='informes'&&!rolesEstadisticas.includes(p.rol))||(page==='estadisticas'&&!rolesEstadisticas.includes(p.rol)));}reiniciarRegistro();await pagina(p.rol==='administrador'?'administracion':'dashboard');}
 // RLS limita las filas. Las tablas de estudiantes no tienen acceso directo.
 async function registros(filtros={}){let q=db.from('incidencias').select('id,codigo,matricula_id,fecha_incidencia,hora_incidencia,descripcion,accion_inmediata,estado,tipo_incidencia_id,asignatura_id').order('fecha_registro',{ascending:false}).order('id',{ascending:false}).limit(100);if(filtros.estado)q=q.eq('estado',filtros.estado);if(filtros.desde)q=q.gte('fecha_incidencia',filtros.desde);if(filtros.hasta)q=q.lte('fecha_incidencia',filtros.hasta);if(filtros.matricula)q=q.eq('matricula_id',filtros.matricula);if(filtros.codigo)q=q.ilike('codigo',`%${filtros.codigo.replace(/[%_]/g,'')}%`);return comprobar(await q);}
@@ -56,7 +58,9 @@ async function consultas(reiniciar=true){
 async function mostrarHistorial(s){const turno=revision, h=historialRevision;const rs=await registros({matricula:s.matricula_id});if(turno!==revision||h!==historialRevision)return;$('student-history').replaceChildren(nodo('h2',s.apellidos_nombres),nodo('p',`${s.grado} · ${s.paralelo}`),...rs.map(tarjeta));if(!rs.length)$('student-history').append(nodo('p','Sin incidencias visibles para su perfil.'));}
 async function listaSeguimiento(){const turno=revision;const rs=await registros();if(turno!==revision)return;$('tracking-list').replaceChildren();for(const r of rs){const c=tarjeta(r);c.append(boton('Ver caso',()=>abrirCaso(r)));$('tracking-list').append(c);}}
 async function abrirCaso(r){try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
-async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();if(cargar&&p==='consultas')await consultas();if(cargar&&p==='estadisticas')await cargarEstadisticas();if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
+async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();if(cargar&&p==='consultas')await consultas();if(cargar&&p==='estadisticas')
+await cargarEstadisticas();if(cargar&&p==='informes')await cargarCatalogosInforme();
+;if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
 function ocupar(b,fn){return async ev=>{ev?.preventDefault();if(b.disabled)return;b.disabled=true;const turno=revision;try{await fn();}finally{if(turno===revision)b.disabled=false;}};}
 async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value),'Seleccione una incidencia');$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia',{p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:$('subject').value||null,p_periodo_clase:Number($('class-period').value)||null,p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success');}catch(e){if(turno===revision){mensaje('incidence-message',errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
 
@@ -379,6 +383,262 @@ async function cargarFiltrosEstadisticos() {
 }
 
 // FIN DE FILTROS ESTADISTICOS INTELIGENTES
+
+// ============================================
+// SIGIE V3.6.5 - FILTROS INTELIGENTES DE INFORMES
+// ============================================
+
+let catalogosInforme = null;
+let catalogosInformeSesion = null;
+let catalogosInformeTurno = 0;
+
+function normalizarBusquedaInforme(valor) {
+
+    return String(valor || '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+
+}
+
+function limpiarCatalogosInforme() {
+
+    catalogosInformeTurno++;
+
+    catalogosInforme = null;
+    catalogosInformeSesion = null;
+
+    llenarFiltroEstadistico(
+        'report-periodo', [],
+        'Todos los periodos'
+    );
+
+    llenarFiltroEstadistico(
+        'report-grado', [],
+        'Todos los cursos'
+    );
+
+    llenarFiltroEstadistico(
+        'report-paralelo', [],
+        'Todos los paralelos'
+    );
+
+    $('report-docente').value = '';
+
+    $('report-docente-results').replaceChildren();
+
+}
+
+function actualizarParalelosInforme() {
+
+    if (!accesoInformes() ||
+        !catalogosInforme ||
+        catalogosInformeSesion !== revision) return;
+
+    const periodo = $('report-periodo').value;
+    const grado = $('report-grado').value;
+
+    const cursos = catalogosInforme.cursos.filter(c =>
+
+        (!periodo || c.periodo === periodo) &&
+        (!grado || c.grado === grado)
+
+    );
+
+    llenarFiltroEstadistico(
+        'report-paralelo',
+        cursos.map(c => c.paralelo),
+        'Todos los paralelos'
+    );
+
+}
+
+function actualizarGradosInforme() {
+
+    if (!accesoInformes() ||
+        !catalogosInforme ||
+        catalogosInformeSesion !== revision) return;
+
+    const periodo = $('report-periodo').value;
+
+    const cursos = catalogosInforme.cursos.filter(c =>
+
+        !periodo || c.periodo === periodo
+
+    );
+
+    llenarFiltroEstadistico(
+        'report-grado',
+        cursos.map(c => c.grado),
+        'Todos los cursos'
+    );
+
+    actualizarParalelosInforme();
+
+}
+
+async function cargarCatalogosInforme() {
+
+    if (!accesoInformes()) return false;
+
+    const sesion = revision;
+    const turno = ++catalogosInformeTurno;
+
+    const vigente = () =>
+        accesoInformes() &&
+        sesion === revision &&
+        turno === catalogosInformeTurno;
+
+    try {
+
+        const datos = comprobar(
+
+            await db.rpc(
+                'obtener_filtros_institucionales'
+            )
+
+        );
+
+        if (!vigente()) return false;
+
+        if (!Array.isArray(datos?.periodos) ||
+            !Array.isArray(datos?.cursos) ||
+            !Array.isArray(datos?.usuarios)) {
+
+            throw new Error('Catalogos invalidos');
+
+        }
+
+        catalogosInforme = datos;
+        catalogosInformeSesion = sesion;
+
+        llenarFiltroEstadistico(
+            'report-periodo',
+            datos.periodos.map(p => p.nombre),
+            'Todos los periodos'
+        );
+
+        if (
+            !$('report-periodo').value &&
+            datos.periodos.some(
+                p => p.nombre === '2026-2027'
+            )
+        ) {
+
+            $('report-periodo').value = '2026-2027';
+
+        }
+
+        actualizarGradosInforme();
+
+        return true;
+
+    } catch (e) {
+
+        if (vigente()) {
+
+            limpiarCatalogosInforme();
+
+            mensaje(
+                'report-message',
+                'No se pudieron cargar los filtros institucionales.',
+                'error'
+            );
+
+        }
+
+        return false;
+
+    }
+
+}
+
+// FIN DE CARGA DE CATALOGOS DE INFORMES
+
+// ============================================
+// SIGIE V3.6.5 - AUTOCOMPLETADO DE USUARIOS
+// ============================================
+
+function buscarUsuarioInforme() {
+
+    const campo = $('report-docente');
+    const resultados = $('report-docente-results');
+
+    resultados.replaceChildren();
+
+    if (!accesoInformes() ||
+        !catalogosInforme ||
+        catalogosInformeSesion !== revision ||
+        campo.disabled) return;
+
+    const texto = normalizarBusquedaInforme(
+        campo.value
+    );
+
+    if (texto.length < 2) return;
+
+    const palabras = texto.split(/\s+/);
+
+    const nombres = [...new Set(
+        catalogosInforme.usuarios
+            .map(u => u.nombre)
+            .filter(n => typeof n === 'string' && n.trim())
+    )];
+
+    const coincidencias = nombres.filter(nombre => {
+
+        const normalizado =
+            normalizarBusquedaInforme(nombre);
+
+        return palabras.every(
+            palabra => normalizado.includes(palabra)
+        );
+
+    }).sort((a, b) => a.localeCompare(b, 'es'));
+
+    if (!coincidencias.length) {
+
+        resultados.append(
+            nodo('p', 'No se encontraron coincidencias.')
+        );
+
+        return;
+
+    }
+
+    const sesion = revision;
+
+    for (const nombre of coincidencias.slice(0, 30)) {
+
+        const opcion = boton('', () => {
+
+            if (!accesoInformes() ||
+                sesion !== revision ||
+                catalogosInformeSesion !== revision ||
+                campo.disabled) return;
+
+            campo.value = nombre;
+
+            resultados.replaceChildren();
+
+            invalidarInforme();
+
+        });
+
+        opcion.className = 'search-item';
+
+        opcion.append(
+            nodo('strong', nombre)
+        );
+
+        resultados.append(opcion);
+
+    }
+
+}
+
+// FIN DE AUTOCOMPLETADO DE USUARIOS
 
 
 async function cargarEstadisticas(){
@@ -1652,7 +1912,17 @@ $('report-periodo').value = '2026-2027';
 
     }
 
-    $('report-type').value = 'individual';
+    
+// SIGIE V3.6.5 - RESTABLECER FILTROS INTELIGENTES
+
+$('report-docente-results').replaceChildren();
+
+actualizarGradosInforme();
+
+// FIN DE RESTABLECIMIENTO DE FILTROS
+
+$('report-type').value = 'individual';
+
 
     $('report-incluir-seguimientos').checked = true;
 
@@ -1736,6 +2006,72 @@ function guardarInformePDF() {
 function prepararInformes() {
 
     if (!$('generate-report')) return;
+
+// SIGIE V3.6.5 - EVENTOS DE FILTROS INTELIGENTES
+
+$('report-periodo').addEventListener(
+    'change',
+    () => {
+
+        $('report-grado').value = '';
+        $('report-paralelo').value = '';
+
+        actualizarGradosInforme();
+
+        invalidarInforme();
+
+    }
+);
+
+$('report-grado').addEventListener(
+    'change',
+    () => {
+
+        $('report-paralelo').value = '';
+
+        actualizarParalelosInforme();
+
+        invalidarInforme();
+
+    }
+);
+
+$('report-docente').addEventListener(
+    'input',
+    buscarUsuarioInforme
+);
+
+$('report-docente').addEventListener(
+    'focus',
+    buscarUsuarioInforme
+);
+
+$('report-docente').addEventListener(
+    'keydown',
+    evento => {
+
+        if (evento.key === 'Escape') {
+
+            $('report-docente-results')
+                .replaceChildren();
+
+        }
+
+    }
+);
+
+$('report-type').addEventListener(
+    'change',
+    () => {
+
+        $('report-docente-results')
+            .replaceChildren();
+
+    }
+);
+
+// FIN DE EVENTOS DE FILTROS INTELIGENTES
+
 
     $('report-type').addEventListener(
         'change',
