@@ -23,7 +23,17 @@ function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
 
 cancelarBusquedaConsulta();
 
+
 limpiarCatalogosConsulta();
+
+// SIGIE V3.6.6 - LIMPIEZA DE UUID ENTRE SESIONES
+
+consultaEstudianteId = null;
+
+consultaUsuarioId = null;
+
+// FIN DE LIMPIEZA DE UUID
+
 
 $('filter-teacher-results')?.replaceChildren();
 
@@ -36,6 +46,15 @@ function tarjeta(r){const e=nodo('article',null,'incidence-card');e.append(nodo(
 async function panel(){const turno=revision;const r=await Promise.all([null,...estados].map(s=>{let q=db.from('incidencias').select('id',{count:'exact',head:true});return s?q.eq('estado',s):q;}));const recientes=await registros();if(turno!==revision)return;const ids=['total-incidencias','total-pendientes','total-revision','total-seguimiento','total-cerrados'];r.forEach((v,i)=>{comprobar(v);$(ids[i]).textContent=v.count??'—';});$('recent-incidences').replaceChildren(...recientes.slice(0,5).map(tarjeta));if(!recientes.length)$('recent-incidences').append(nodo('p','No hay incidencias autorizadas.'));}
 // Consultas avanzadas v2: permisos aplicados en Supabase.
 let consultaTurno=0, consultaOffset=0;
+
+// SIGIE V3.6.6 - IDENTIFICADORES UNICOS DE CONSULTA
+
+let consultaEstudianteId = null;
+
+let consultaUsuarioId = null;
+
+// FIN DE IDENTIFICADORES UNICOS DE CONSULTA
+
 function filtrosAvanzados(){
  const panel=$('filter-search').closest('.panel'), grid=panel.querySelector('.form-grid');
 
@@ -143,10 +162,22 @@ estudianteInput.after(estudianteResultados);
 
 // SIGIE V3.6.6 - EVENTOS DEL BUSCADOR ESTUDIANTIL
 
+
 estudianteInput.addEventListener(
     'input',
-    buscarEstudianteConsulta
+    () => {
+
+        consultaEstudianteId = null;
+
+        consultaTurno++;
+
+        consultaOffset = 0;
+
+        buscarEstudianteConsulta();
+
+    }
 );
+
 
 estudianteInput.addEventListener(
     'focus',
@@ -193,10 +224,22 @@ $('filter-grade').addEventListener(
     }
 );
 
+
 usuarioInput.addEventListener(
     'input',
-    buscarUsuarioConsulta
+    () => {
+
+        consultaUsuarioId = null;
+
+        consultaTurno++;
+
+        consultaOffset = 0;
+
+        buscarUsuarioConsulta();
+
+    }
 );
+
 
 usuarioInput.addEventListener(
     'focus',
@@ -259,7 +302,15 @@ $('search-incidences').after(limpiarConsulta);
 function limpiarFiltrosConsulta() {
 
 
+
 cancelarBusquedaConsulta();
+
+// Restablecer los identificadores seleccionados.
+
+consultaEstudianteId = null;
+
+consultaUsuarioId = null;
+
 
 consultaTurno++;
 consultaOffset = 0;
@@ -384,7 +435,24 @@ function buscarEstudianteConsulta() {
 
             resultados.replaceChildren();
 
-            if (!Array.isArray(datos)) return;
+      
+if (!Array.isArray(datos)) return;
+
+if (datos.length === 0) {
+
+    resultados.append(
+
+        nodo(
+            'p',
+            'No se encontraron estudiantes autorizados.'
+        )
+
+    );
+
+    return;
+
+}
+
 
             for (const estudiante of datos.slice(0, 30)) {
 
@@ -394,8 +462,13 @@ function buscarEstudianteConsulta() {
 
                     cancelarBusquedaConsulta();
 
-                    campo.value =
-                        estudiante.apellidos_nombres;
+                    
+// Identificar exactamente al estudiante seleccionado.
+
+consultaEstudianteId = estudiante.estudiante_id;
+
+campo.value = estudiante.apellidos_nombres;
+
 
                     consultas().catch(() => {
 
@@ -644,6 +717,21 @@ function buscarUsuarioConsulta() {
         )
         .slice(0, 20);
 
+if (coincidencias.length === 0) {
+
+    resultados.append(
+
+        nodo(
+            'p',
+            'No se encontraron usuarios autorizados.'
+        )
+
+    );
+
+    return;
+
+}
+
     for (const usuario of coincidencias) {
 
         const opcion = boton('', () => {
@@ -653,7 +741,13 @@ function buscarUsuarioConsulta() {
                 turno !== catalogosConsultaTurno ||
                 $('page-consultas').hidden) return;
 
-            campo.value = usuario.nombre;
+          
+// Identificar exactamente al usuario seleccionado.
+
+consultaUsuarioId = usuario.id;
+
+campo.value = usuario.nombre;
+
 
             resultados.replaceChildren();
 
@@ -692,7 +786,90 @@ async function consultas(reiniciar=true){
  const turno=revision, solicitud=++consultaTurno, offset=consultaOffset;
  const cat=$('filter-category'), anterior=cat.value;llenarSelect('filter-category',categorias,'Todas');cat.value=anterior;
  const val=id=>$(id).value.trim()||null;
- const rs=comprobar(await db.rpc('consultar_incidencias',{p_busqueda:val('filter-search'),p_grado:val('filter-grade'),p_paralelo:val('filter-parallel'),p_docente:val('filter-teacher'),p_categoria_id:val('filter-category'),p_estado:val('filter-status'),p_desde:val('filter-start'),p_hasta:val('filter-end'),p_limite:101,p_offset:offset}));
+ 
+// SIGIE V3.6.6 - VALIDACION DE FECHAS
+
+const desde = val('filter-start');
+
+const hasta = val('filter-end');
+
+if (desde && hasta && desde > hasta) {
+
+    const tabla = $('incidences-table');
+
+    const fila = nodo('tr');
+
+    const celda = nodo(
+        'td',
+        'La fecha inicial no puede ser posterior a la fecha final.'
+    );
+
+    celda.colSpan = 11;
+
+    fila.append(celda);
+
+    tabla.replaceChildren(fila);
+
+    const nav = $('query-navigation');
+
+    if (nav) {
+
+        nav.children[0].disabled = true;
+
+        nav.children[1].textContent = '';
+
+        nav.children[2].disabled = true;
+
+    }
+
+    consultaOffset = 0;
+
+    return;
+
+}
+
+// FIN DE VALIDACION DE FECHAS
+
+
+// SIGIE V3.6.6 - CONSULTA CON IDENTIFICADORES UUID
+
+const rs = comprobar(
+
+    await db.rpc('consultar_incidencias_v2', {
+
+        p_busqueda: consultaEstudianteId
+            ? null
+            : val('filter-search'),
+
+        p_grado: val('filter-grade'),
+
+        p_paralelo: val('filter-parallel'),
+
+        p_docente: consultaUsuarioId
+            ? null
+            : val('filter-teacher'),
+
+        p_categoria_id: val('filter-category'),
+
+        p_estado: val('filter-status'),
+
+        p_desde: val('filter-start'),
+
+        p_hasta: val('filter-end'),
+
+        p_limite: 101,
+
+        p_offset: offset,
+
+        p_estudiante_id: consultaEstudianteId,
+
+        p_usuario_id: consultaUsuarioId
+
+    })
+
+);
+
+// FIN DE CONSULTA CON IDENTIFICADORES UUID
  if(turno!==revision||solicitud!==consultaTurno)return;
  const t=$('incidences-table');t.replaceChildren();
  for(const r of rs.slice(0,100)){
