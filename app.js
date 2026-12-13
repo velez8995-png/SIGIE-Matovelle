@@ -467,8 +467,9 @@ if (datos.length === 0) {
 
 consultaEstudianteId = estudiante.estudiante_id;
 
-campo.value = estudiante.apellidos_nombres;
 
+campo.value = `${estudiante.apellidos_nombres} — ${estudiante.codigo_estudiante || 'Sin código'}`;
+  
 
                     consultas().catch(() => {
 
