@@ -192,6 +192,22 @@ async function catalogos(){const r=await Promise.all([db.from('asignaturas').sel
 
 function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
 
+// SIGIE V3.6.7 - LIMPIEZA DE INFORMES ENTRE SESIONES
+
+limpiarEstudianteInforme();
+
+invalidarInforme();
+
+reporteSesion = null;
+
+reporteTemporizador = null;
+
+$('report-student').value = '';
+
+mensaje('report-message', '');
+
+// FIN DE LIMPIEZA DE INFORMES
+
 cancelarBusquedaConsulta();
 
 
