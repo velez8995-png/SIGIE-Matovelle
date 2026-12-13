@@ -482,19 +482,26 @@ campo.value = estudiante.apellidos_nombres;
 
                 opcion.className = 'search-item';
 
-                opcion.append(
+              
+opcion.append(
 
-                    nodo(
-                        'strong',
-                        estudiante.apellidos_nombres
-                    ),
+    nodo(
+        'strong',
+        estudiante.apellidos_nombres
+    ),
 
-                    nodo(
-                        'small',
-                        `${estudiante.grado} · ${estudiante.paralelo}`
-                    )
+    nodo(
+        'small',
+        `${estudiante.grado} · ${estudiante.paralelo}`
+    ),
 
-                );
+    nodo(
+        'small',
+        `Código: ${estudiante.codigo_estudiante || 'No disponible'}`
+    )
+
+);
+  
 
                 resultados.append(opcion);
 
