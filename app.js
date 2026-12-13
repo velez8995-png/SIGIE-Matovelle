@@ -16,7 +16,142 @@ function llenarSelect(id, datos, texto){const el=$(id);el.replaceChildren(new Op
 function limpiarAlumno(){seleccionado=null;for(const id of ['student-id','matricula-id','student-name','student-grade','student-parallel','student-tutor','student-representative','student-period','student-code'])$(id).value='';$('save-incidence').disabled=true;}
 function reiniciarRegistro(){busquedaRevision++;$('incidence-form').reset();limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');mensaje('incidence-message','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');}
 function seleccionar(s){seleccionado=s; const mapa={'student-id':'estudiante_id','matricula-id':'matricula_id','student-name':'apellidos_nombres','student-grade':'grado','student-parallel':'paralelo','student-tutor':'tutor','student-representative':'representante','student-period':'periodo_lectivo','student-code':'codigo_estudiante'};for(const [id,k] of Object.entries(mapa))$(id).value=s[k]||'';$('student-search').value=s.apellidos_nombres;$('student-results').replaceChildren();mensaje('student-search-status','Estudiante seleccionado.','success');$('save-incidence').disabled=false;}
-function instalarBuscador(inputId,resultId,esHistorial){let timer;$(inputId).addEventListener('input',()=>{clearTimeout(timer);const q=$(inputId).value.trim();const turno=esHistorial?++historialRevision:++busquedaRevision;const sesion=revision;$(resultId).replaceChildren();if(!esHistorial){limpiarAlumno();mensaje('student-search-status','');}else $('student-history').replaceChildren();if(q.length<2||!perfil)return;timer=setTimeout(async()=>{try{const datos=comprobar(await db.rpc('buscar_estudiantes',{p_busqueda:q}));if(sesion!==revision||turno!==(esHistorial?historialRevision:busquedaRevision))return;$(resultId).replaceChildren();if(!datos.length)$(resultId).append(nodo('p','Sin coincidencias autorizadas.'));for(const s of datos){const b=boton('',()=>{if(esHistorial){historialRevision++;$(inputId).value=s.apellidos_nombres;$(resultId).replaceChildren();mostrarHistorial(s);}else{busquedaRevision++;seleccionar(s);}});b.className='search-item';b.append(nodo('strong',s.apellidos_nombres),nodo('small',`${s.grado} · ${s.paralelo}`));$(resultId).append(b);}}catch(e){if(sesion===revision&&turno===(esHistorial?historialRevision:busquedaRevision))$(resultId).replaceChildren(nodo('p',errorTexto()));}},300);});}
+
+function instalarBuscador(inputId, resultId, esHistorial) {
+
+    let timer;
+
+    $(inputId).addEventListener('input', () => {
+
+        clearTimeout(timer);
+
+        const q = $(inputId).value.trim();
+
+        const turno = esHistorial
+            ? ++historialRevision
+            : ++busquedaRevision;
+
+        const sesion = revision;
+
+        $(resultId).replaceChildren();
+
+        if (!esHistorial) {
+
+            limpiarAlumno();
+
+            mensaje('student-search-status', '');
+
+        } else {
+
+            $('student-history').replaceChildren();
+
+        }
+
+        if (q.length < 2 || !perfil) return;
+
+        timer = setTimeout(async () => {
+
+            try {
+
+                const datos = comprobar(
+                    await db.rpc('buscar_estudiantes', {
+                        p_busqueda: q
+                    })
+                );
+
+                if (
+                    sesion !== revision ||
+                    turno !== (
+                        esHistorial
+                            ? historialRevision
+                            : busquedaRevision
+                    )
+                ) return;
+
+                $(resultId).replaceChildren();
+
+                if (!datos.length) {
+
+                    $(resultId).append(
+                        nodo('p', 'Sin coincidencias autorizadas.')
+                    );
+
+                }
+
+                for (const s of datos) {
+
+                    const b = boton('', () => {
+
+                        if (esHistorial) {
+
+                            historialRevision++;
+
+                            $(inputId).value =
+                                `${s.apellidos_nombres} — ${s.codigo_estudiante || 'Sin código'}`;
+
+                            $(resultId).replaceChildren();
+
+                            mostrarHistorial(s);
+
+                        } else {
+
+                            busquedaRevision++;
+
+                            seleccionar(s);
+
+                        }
+
+                    });
+
+                    b.className = 'search-item';
+
+                    b.append(
+
+                        nodo(
+                            'strong',
+                            s.apellidos_nombres
+                        ),
+
+                        nodo(
+                            'small',
+                            `${s.grado} · ${s.paralelo}`
+                        ),
+
+                        nodo(
+                            'small',
+                            `Código: ${s.codigo_estudiante || 'No disponible'}`
+                        )
+
+                    );
+
+                    $(resultId).append(b);
+
+                }
+
+            } catch (e) {
+
+                if (
+                    sesion === revision &&
+                    turno === (
+                        esHistorial
+                            ? historialRevision
+                            : busquedaRevision
+                    )
+                ) {
+
+                    $(resultId).replaceChildren(
+                        nodo('p', errorTexto())
+                    );
+
+                }
+
+            }
+
+        }, 300);
+
+    });
+
+}
 async function catalogos(){const r=await Promise.all([db.from('asignaturas').select('id,nombre').order('nombre'),db.from('categorias_incidencias').select('id,nombre').order('nombre'),db.from('tipos_incidencias').select('id,nombre,categoria_id').order('nombre')]);[materias,categorias,tipos]=r.map(comprobar);llenarSelect('subject',materias,'Seleccione una asignatura');llenarSelect('category',categorias,'Seleccione una categoría');}
 
 function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
