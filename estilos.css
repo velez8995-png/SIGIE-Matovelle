@@ -1913,3 +1913,312 @@ tbody tr:hover {
 
 /* FIN NUMERACION SIGIE V3.1 */
 
+
+/* ====================================================
+   SIGIE V3.7 - PANEL DE ADMINISTRACION INSTITUCIONAL
+   ==================================================== */
+
+/* Encabezado administrativo */
+
+#page-administracion .admin-header {
+    background: linear-gradient(
+        135deg,
+        #203653,
+        #304b70
+    );
+    color: #ffffff;
+    padding: 28px;
+    border-radius: 14px;
+    border-bottom: 4px solid #d4b477;
+    margin-bottom: 24px;
+}
+
+#page-administracion .admin-header h1 {
+    color: #ffffff;
+    font-size: 28px;
+    margin: 10px 0;
+    line-height: 1.3;
+}
+
+#page-administracion .admin-header p {
+    color: #e2e8f0;
+    font-size: 14px;
+    margin: 0;
+}
+
+#page-administracion .admin-version {
+    display: inline-block;
+    color: #d4b477;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+}
+
+/* Panel general */
+
+#page-administracion .admin-panel {
+    padding: 24px;
+    margin-bottom: 24px;
+}
+
+#page-administracion .admin-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 20px;
+}
+
+#page-administracion .admin-toolbar h2 {
+    color: #203653;
+    margin: 0 0 8px;
+    font-size: 21px;
+}
+
+#page-administracion .admin-toolbar p {
+    color: #64748b;
+    font-size: 13px;
+    margin: 0;
+}
+
+/* Boton de actualizacion */
+
+#page-administracion .admin-refresh {
+    background: #73253e;
+    color: #ffffff;
+    border: none;
+    border-radius: 8px;
+    padding: 12px 18px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s ease;
+}
+
+#page-administracion .admin-refresh:hover:not(:disabled) {
+    background: #591b30;
+}
+
+#page-administracion .admin-refresh:focus-visible {
+    outline: 3px solid #d4b477;
+    outline-offset: 3px;
+}
+
+#page-administracion .admin-refresh:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+/* Distribucion de tarjetas */
+
+#page-administracion .admin-grid {
+    display: grid;
+    grid-template-columns: repeat(
+        auto-fit,
+        minmax(min(210px, 100%), 1fr)
+    );
+    gap: 18px;
+}
+
+/* Tarjetas administrativas */
+
+#page-administracion .admin-card {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
+    min-height: 170px;
+    box-sizing: border-box;
+    background: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-top: 3px solid #73253e;
+    border-radius: 12px;
+    padding: 20px;
+    box-shadow: 0 3px 10px rgba(
+        32, 54, 83, 0.06
+    );
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease;
+}
+
+#page-administracion .admin-card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 18px rgba(
+        32, 54, 83, 0.12
+    );
+}
+
+/* Iconos administrativos */
+
+#page-administracion .admin-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    background: #f5eef1;
+    border-radius: 10px;
+    font-size: 23px;
+    margin-bottom: 12px;
+}
+
+/* Indicadores principales */
+
+#page-administracion .admin-card strong {
+    display: block;
+    color: #203653;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1.2;
+    margin-bottom: 8px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Titulos de las tarjetas */
+
+#page-administracion .admin-card h3 {
+    color: #203653;
+    font-size: 14px;
+    font-weight: 700;
+    margin: 0 0 8px;
+    line-height: 1.4;
+}
+
+/* Indicadores complementarios */
+
+#page-administracion .admin-card small {
+    display: block;
+    color: #64748b;
+    font-size: 12px;
+    line-height: 1.4;
+    margin-top: auto;
+}
+
+/* Indicadores de registros activos */
+
+#page-administracion .admin-card small[id] {
+    color: #217346;
+    font-weight: 600;
+}
+
+/* Mensajes administrativos */
+
+#page-administracion .admin-message {
+    color: #203653;
+    background: #f1f5f9;
+    border-left: 3px solid #d4b477;
+    padding: 12px 14px;
+    border-radius: 5px;
+    font-size: 13px;
+    margin-bottom: 18px;
+}
+
+#page-administracion .admin-message:empty {
+    display: none;
+}
+
+/* Ultima actualizacion */
+
+#page-administracion .admin-last-update {
+    margin: 22px 0 0;
+    padding-top: 14px;
+    border-top: 1px solid #e2e8f0;
+    color: #64748b;
+    font-size: 12px;
+    text-align: right;
+}
+
+/* Panel informativo */
+
+#page-administracion .admin-notice {
+    background: #faf8f4;
+    border-left: 4px solid #d4b477;
+    padding: 22px;
+    border-radius: 10px;
+}
+
+#page-administracion .admin-notice h2 {
+    color: #73253e;
+    font-size: 19px;
+    margin: 0 0 12px;
+}
+
+#page-administracion .admin-notice p {
+    color: #475569;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 8px 0;
+}
+
+/* Adaptacion para tabletas y celulares */
+
+@media (max-width: 768px) {
+
+    #page-administracion .admin-header {
+        padding: 20px;
+    }
+
+    #page-administracion .admin-header h1 {
+        font-size: 23px;
+    }
+
+    #page-administracion .admin-panel {
+        padding: 16px;
+    }
+
+    #page-administracion .admin-grid {
+        grid-template-columns: repeat(
+            2, minmax(0, 1fr)
+        );
+        gap: 12px;
+    }
+
+    #page-administracion .admin-card {
+        padding: 15px;
+    }
+
+    #page-administracion .admin-card strong {
+        font-size: 28px;
+    }
+
+}
+
+@media (max-width: 480px) {
+
+    #page-administracion .admin-grid {
+        grid-template-columns: 1fr;
+    }
+
+    #page-administracion .admin-toolbar {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #page-administracion .admin-refresh {
+        width: 100%;
+    }
+
+    #page-administracion .admin-last-update {
+        text-align: left;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    #page-administracion .admin-card,
+    #page-administracion .admin-refresh {
+        transition: none;
+    }
+
+    #page-administracion .admin-card:hover {
+        transform: none;
+    }
+
+}
+
+/* FIN PANEL DE ADMINISTRACION SIGIE V3.7 */
