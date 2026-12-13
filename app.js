@@ -192,6 +192,9 @@ async function catalogos(){const r=await Promise.all([db.from('asignaturas').sel
 
 function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
 
+// SIGIE V3.7 - LIMPIEZA DEL PANEL ADMINISTRATIVO
+limpiarResumenAdmin();
+
 // SIGIE V3.6.7 - LIMPIEZA DE INFORMES ENTRE SESIONES
 
 limpiarEstudianteInforme();
@@ -1082,6 +1085,11 @@ async function mostrarHistorial(s){const turno=revision, h=historialRevision;con
 async function listaSeguimiento(){const turno=revision;const rs=await registros();if(turno!==revision)return;$('tracking-list').replaceChildren();for(const r of rs){const c=tarjeta(r);c.append(boton('Ver caso',()=>abrirCaso(r)));$('tracking-list').append(c);}}
 async function abrirCaso(r){try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
 async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();
+ 
+if(cargar && p === 'administracion'){
+    await cargarResumenAdmin();
+}
+                                                                                                                                                                                                                                                                                                                           
 if(cargar&&p==='consultas'){
 
     const sesionConsulta = revision;
@@ -4222,9 +4230,284 @@ async function descargarExcelInstitucional(
 // FIN DISEÑO INSTITUCIONAL EXCEL SIGIE V3.5
 
 
+// ======================================================
+// SIGIE V3.7 - PANEL DE ADMINISTRACION INSTITUCIONAL
+// ======================================================
+
+let adminTurno = 0;
+
+const adminIndicadores = {
+
+    'admin-periodos': 'periodos_lectivos',
+    'admin-estudiantes': 'estudiantes',
+    'admin-docentes': 'docentes',
+    'admin-cursos': 'cursos',
+    'admin-representantes': 'representantes',
+    'admin-matriculas': 'matriculas',
+    'admin-asignaturas': 'asignaturas',
+    'admin-horarios': 'horarios',
+    'admin-usuarios': 'usuarios',
+    'admin-categorias': 'categorias_incidencias',
+    'admin-tipos': 'tipos_incidencias',
+    'admin-auditorias': 'auditorias_administrativas'
+
+};
+
+const adminComplementarios = {
+
+    'admin-periodos-activos': 'periodos_activos',
+    'admin-estudiantes-activos': 'estudiantes_activos',
+    'admin-docentes-activos': 'docentes_activos',
+    'admin-cursos-activos': 'cursos_activos',
+    'admin-matriculas-activas': 'matriculas_activas',
+    'admin-usuarios-activos': 'usuarios_activos'
+
+};
+
+// Verificar acceso al panel administrativo.
+
+function accesoResumenAdmin(){
+
+    return Boolean(
+        perfil &&
+        perfil.rol === 'administrador'
+    );
+
+}
+
+// Limpiar los indicadores administrativos.
+
+function limpiarResumenAdmin(){
+
+    adminTurno++;
+
+    for(const id of Object.keys(adminIndicadores)){
+
+        const elemento = $(id);
+
+        if(elemento){
+            elemento.textContent = '—';
+        }
+
+    }
+
+    for(const id of Object.keys(adminComplementarios)){
+
+        const elemento = $(id);
+
+        if(elemento){
+            elemento.textContent = 'Pendiente de carga';
+        }
+
+    }
+
+    if($('admin-message')){
+        $('admin-message').textContent = '';
+    }
+
+    if($('admin-ultima-actualizacion')){
+
+        $('admin-ultima-actualizacion').textContent =
+            'Informacion pendiente de actualizacion.';
+
+    }
+
+    if($('admin-refresh')){
+        $('admin-refresh').disabled = true;
+    }
+
+}
+
+// Mostrar los indicadores recibidos.
+
+function mostrarResumenAdmin(datos){
+
+    if(!accesoResumenAdmin())return;
+
+    const formato = new Intl.NumberFormat('es-EC');
+
+    for(const [id, campo] of Object.entries(adminIndicadores)){
+
+        if($(id)){
+
+            $(id).textContent =
+                formato.format(datos[campo]);
+
+        }
+
+    }
+
+    for(const [id, campo] of Object.entries(adminComplementarios)){
+
+        const cantidad = datos[campo];
+
+        const femenino =
+            id === 'admin-matriculas-activas';
+
+        const etiqueta = femenino
+            ? (cantidad === 1 ? 'activa' : 'activas')
+            : (cantidad === 1 ? 'activo' : 'activos');
+
+        if($(id)){
+
+            $(id).textContent =
+                `${formato.format(cantidad)} ${etiqueta}`;
+
+        }
+
+    }
+
+    const fecha = new Intl.DateTimeFormat('es-EC', {
+
+        timeZone: 'America/Guayaquil',
+        dateStyle: 'short',
+        timeStyle: 'medium'
+
+    }).format(new Date());
+
+    if($('admin-ultima-actualizacion')){
+
+        $('admin-ultima-actualizacion').textContent =
+            `Ultima actualizacion: ${fecha}`;
+
+    }
+
+}
+
+// Consultar los indicadores desde Supabase.
+
+async function cargarResumenAdmin(){
+
+    if(!accesoResumenAdmin()){
+
+        limpiarResumenAdmin();
+        return;
+
+    }
+
+    limpiarResumenAdmin();
+
+    const turno = ++adminTurno;
+    const sesionActual = revision;
+
+    const vigente = () =>
+
+        turno === adminTurno &&
+        sesionActual === revision &&
+        accesoResumenAdmin() &&
+        $('page-administracion') &&
+        !$('page-administracion').hidden;
+
+    if(!vigente())return;
+
+    const boton = $('admin-refresh');
+    const mensajeAdmin = $('admin-message');
+
+    if(boton){
+        boton.disabled = true;
+    }
+
+    if(mensajeAdmin){
+        mensajeAdmin.textContent =
+            'Cargando indicadores institucionales...';
+    }
+
+    try{
+
+        const {data, error} = await db.rpc(
+            'admin_obtener_resumen'
+        );
+
+        // Impedir respuestas de sesiones anteriores.
+
+        if(!vigente())return;
+
+        if(error)throw error;
+
+        const campos = [
+
+            ...Object.values(adminIndicadores),
+            ...Object.values(adminComplementarios)
+
+        ];
+
+        const datosValidos = data && campos.every(
+            campo =>
+                Number.isSafeInteger(data[campo]) &&
+                data[campo] >= 0
+        );
+
+        if(!datosValidos){
+
+            throw new Error(
+                'Respuesta administrativa incompleta'
+            );
+
+        }
+
+        mostrarResumenAdmin(data);
+
+        if(mensajeAdmin){
+
+            mensajeAdmin.textContent =
+                'Indicadores actualizados correctamente.';
+
+        }
+
+    }catch(error){
+
+        if(!vigente())return;
+
+        limpiarResumenAdmin();
+
+        if(mensajeAdmin){
+
+            mensajeAdmin.textContent =
+                error?.code === '42501'
+                ? 'Acceso administrativo no autorizado.'
+                : 'No fue posible cargar los indicadores.';
+
+        }
+
+        if(boton && error?.code !== '42501'){
+            boton.disabled = false;
+        }
+
+    }finally{
+
+        if(vigente() && boton){
+            boton.disabled = false;
+        }
+
+    }
+
+}
+
+// Configurar el boton de actualizacion.
+
+function prepararAdministracion(){
+
+    const boton = $('admin-refresh');
+
+    if(boton){
+
+        boton.addEventListener(
+            'click',
+            cargarResumenAdmin
+        );
+
+    }
+
+}
+
+// FIN PANEL DE ADMINISTRACION SIGIE V3.7
+
+
 
 preparar();
 prepararInformes();
+prepararAdministracion();
+
 $('report-excel').addEventListener(
     'click',
     exportarInformeExcel
