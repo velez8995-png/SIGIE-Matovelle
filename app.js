@@ -645,6 +645,10 @@ function limpiarCatalogosConsulta() {
 
     catalogosConsultaSesion = null;
 
+// Restablecer el UUID del usuario al limpiar el catálogo.
+
+consultaUsuarioId = null;
+
     if ($('filter-grade')) {
 
         $('filter-grade').replaceChildren(
