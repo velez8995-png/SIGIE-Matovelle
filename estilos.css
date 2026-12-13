@@ -554,6 +554,20 @@ textarea {
     color: var(--azul);
 }
 
+/* SIGIE V3.6.7 - PRESENTACION DE CODIGOS ESTUDIANTILES */
+
+.search-item small {
+    display: block;
+    margin-top: 4px;
+}
+
+.search-item small + small {
+    color: #73253e;
+    font-weight: 600;
+}
+
+/* FIN DE PRESENTACION DE CODIGOS */
+
 .search-item:hover,
 .student-option:hover,
 .search-results button:hover,
