@@ -1469,31 +1469,184 @@
 
             <!-- ADMINISTRACION -->
 
-            <section
-                id="page-administracion"
-                class="page"
-                hidden
+           
+<section
+    id="page-administracion"
+    class="page"
+    hidden
+>
+
+    <div class="admin-header">
+        <div>
+            <span class="admin-version">
+                SIGIE-Matovelle v3.7
+            </span>
+
+            <h1>Administración institucional</h1>
+
+            <p>
+                Panel general de gestión institucional
+            </p>
+        </div>
+    </div>
+
+    <div class="panel admin-panel">
+
+        <div class="admin-toolbar">
+
+            <div>
+                <h2>Resumen institucional</h2>
+
+                <p>
+                    Información general de los registros
+                    institucionales.
+                </p>
+            </div>
+
+            <button
+                type="button"
+                id="admin-refresh"
+                class="admin-refresh"
+                disabled
             >
+                Actualizar indicadores
+            </button>
 
-                <h1>Administración del sistema</h1>
+        </div>
 
-                <div class="panel">
+        <div
+            id="admin-message"
+            class="admin-message"
+            role="status"
+            aria-live="polite"
+        ></div>
 
-                    <h2>Gestión institucional</h2>
+        <div class="admin-grid">
 
-                    <p>
-                        Administración de estudiantes,
-                        docentes, cursos, representantes,
-                        horarios y usuarios.
-                    </p>
+            <article class="admin-card">
+                <span class="admin-icon">📅</span>
+                <strong id="admin-periodos">—</strong>
+                <h3>Períodos lectivos</h3>
+                <small id="admin-periodos-activos">
+                    Pendiente de carga
+                </small>
+            </article>
 
-                    <p>
-                        Módulo pendiente de implementación.
-                    </p>
+            <article class="admin-card">
+                <span class="admin-icon">🎓</span>
+                <strong id="admin-estudiantes">—</strong>
+                <h3>Estudiantes</h3>
+                <small id="admin-estudiantes-activos">
+                    Pendiente de carga
+                </small>
+            </article>
 
-                </div>
+            <article class="admin-card">
+                <span class="admin-icon">👨‍🏫</span>
+                <strong id="admin-docentes">—</strong>
+                <h3>Docentes</h3>
+                <small id="admin-docentes-activos">
+                    Pendiente de carga
+                </small>
+            </article>
 
-            </section>
+            <article class="admin-card">
+                <span class="admin-icon">🏫</span>
+                <strong id="admin-cursos">—</strong>
+                <h3>Cursos y paralelos</h3>
+                <small id="admin-cursos-activos">
+                    Pendiente de carga
+                </small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">👥</span>
+                <strong id="admin-representantes">—</strong>
+                <h3>Representantes</h3>
+                <small>Registros institucionales</small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">📋</span>
+                <strong id="admin-matriculas">—</strong>
+                <h3>Matrículas</h3>
+                <small id="admin-matriculas-activas">
+                    Pendiente de carga
+                </small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">📚</span>
+                <strong id="admin-asignaturas">—</strong>
+                <h3>Asignaturas</h3>
+                <small>Registros institucionales</small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">🕒</span>
+                <strong id="admin-horarios">—</strong>
+                <h3>Horarios</h3>
+                <small>Registros institucionales</small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">👤</span>
+                <strong id="admin-usuarios">—</strong>
+                <h3>Usuarios y roles</h3>
+                <small id="admin-usuarios-activos">
+                    Pendiente de carga
+                </small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">📂</span>
+                <strong id="admin-categorias">—</strong>
+                <h3>Categorías de incidencias</h3>
+                <small>Registros institucionales</small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">📝</span>
+                <strong id="admin-tipos">—</strong>
+                <h3>Tipos de incidencias</h3>
+                <small>Registros institucionales</small>
+            </article>
+
+            <article class="admin-card">
+                <span class="admin-icon">🛡️</span>
+                <strong id="admin-auditorias">—</strong>
+                <h3>Auditoría administrativa</h3>
+                <small>Operaciones registradas</small>
+            </article>
+
+        </div>
+
+        <p
+            id="admin-ultima-actualizacion"
+            class="admin-last-update"
+        >
+            Información pendiente de actualización.
+        </p>
+
+    </div>
+
+    <div class="panel admin-notice">
+
+        <h2>Gestión institucional</h2>
+
+        <p>
+            Los módulos de gestión administrativa
+            se habilitarán progresivamente.
+        </p>
+
+        <p>
+            Las operaciones estarán sujetas a controles
+            de autorización y auditoría institucional.
+        </p>
+
+    </div>
+
+</section>
 
         </main>
 
