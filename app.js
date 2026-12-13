@@ -1827,11 +1827,14 @@ function buscarEstudianteInforme() {
 
                 if (!estudianteId) continue;
 
-                const etiqueta = [
-                    s.apellidos_nombres,
-                    s.grado,
-                    s.paralelo
-                ].filter(Boolean).join(' · ');
+               
+const etiqueta = [
+    s.apellidos_nombres,
+    s.grado,
+    s.paralelo,
+    `Código: ${s.codigo_estudiante || 'No disponible'}`
+].filter(Boolean).join(' · ');
+  
 
                 const b = boton(etiqueta, () => {
 
@@ -1850,8 +1853,10 @@ function buscarEstudianteInforme() {
                     $('report-student-id').value =
                         estudianteId;
 
-                    $('report-student').value =
-                        s.apellidos_nombres;
+                  
+$('report-student').value =
+    `${s.apellidos_nombres} — ${s.codigo_estudiante || 'Sin código'}`;
+  
 
                     contenedor.replaceChildren();
 
