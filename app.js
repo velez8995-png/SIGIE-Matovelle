@@ -1844,15 +1844,10 @@ function buscarEstudianteInforme() {
                 if (!estudianteId) continue;
 
                
-const etiqueta = [
-    s.apellidos_nombres,
-    s.grado,
-    s.paralelo,
-    `Código: ${s.codigo_estudiante || 'No disponible'}`
-].filter(Boolean).join(' · ');
-  
 
-                const b = boton(etiqueta, () => {
+                
+const b = boton('', () => {
+
 
                     if (
                         !accesoInformes() ||
@@ -1881,7 +1876,30 @@ $('report-student').value =
 
                 });
 
-                contenedor.append(b);
+                
+b.className = 'search-item';
+
+b.append(
+
+    nodo(
+        'strong',
+        s.apellidos_nombres
+    ),
+
+    nodo(
+        'small',
+        `${s.grado} · ${s.paralelo}`
+    ),
+
+    nodo(
+        'small',
+        `Código: ${s.codigo_estudiante || 'No disponible'}`
+    )
+
+);
+
+contenedor.append(b);
+
             }
 
         } catch (e) {
