@@ -15,7 +15,43 @@ function fechaHora(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',
 function llenarSelect(id, datos, texto){const el=$(id);el.replaceChildren(new Option(texto,''));for(const d of datos)el.add(new Option(d.nombre,d.id));}
 function limpiarAlumno(){seleccionado=null;for(const id of ['student-id','matricula-id','student-name','student-grade','student-parallel','student-tutor','student-representative','student-period','student-code'])$(id).value='';$('save-incidence').disabled=true;}
 function reiniciarRegistro(){busquedaRevision++;$('incidence-form').reset();limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');mensaje('incidence-message','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');}
-function seleccionar(s){seleccionado=s; const mapa={'student-id':'estudiante_id','matricula-id':'matricula_id','student-name':'apellidos_nombres','student-grade':'grado','student-parallel':'paralelo','student-tutor':'tutor','student-representative':'representante','student-period':'periodo_lectivo','student-code':'codigo_estudiante'};for(const [id,k] of Object.entries(mapa))$(id).value=s[k]||'';$('student-search').value=s.apellidos_nombres;$('student-results').replaceChildren();mensaje('student-search-status','Estudiante seleccionado.','success');$('save-incidence').disabled=false;}
+
+function seleccionar(s) {
+
+    seleccionado = s;
+
+    const mapa = {
+        'student-id': 'estudiante_id',
+        'matricula-id': 'matricula_id',
+        'student-name': 'apellidos_nombres',
+        'student-grade': 'grado',
+        'student-parallel': 'paralelo',
+        'student-tutor': 'tutor',
+        'student-representative': 'representante',
+        'student-period': 'periodo_lectivo',
+        'student-code': 'codigo_estudiante'
+    };
+
+    for (const [id, k] of Object.entries(mapa)) {
+
+        $(id).value = s[k] || '';
+
+    }
+
+    $('student-search').value =
+        `${s.apellidos_nombres} — ${s.codigo_estudiante || 'Sin código'}`;
+
+    $('student-results').replaceChildren();
+
+    mensaje(
+        'student-search-status',
+        'Estudiante seleccionado.',
+        'success'
+    );
+
+    $('save-incidence').disabled = false;
+
+}
 
 function instalarBuscador(inputId, resultId, esHistorial) {
 
