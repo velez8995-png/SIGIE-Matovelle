@@ -20,6 +20,13 @@ function instalarBuscador(inputId,resultId,esHistorial){let timer;$(inputId).add
 async function catalogos(){const r=await Promise.all([db.from('asignaturas').select('id,nombre').order('nombre'),db.from('categorias_incidencias').select('id,nombre').order('nombre'),db.from('tipos_incidencias').select('id,nombre,categoria_id').order('nombre')]);[materias,categorias,tipos]=r.map(comprobar);llenarSelect('subject',materias,'Seleccione una asignatura');llenarSelect('category',categorias,'Seleccione una categoría');}
 
 function limpiarPantalla(){limpiarEstadisticas(true);limpiarCatalogosInforme();
+
+cancelarBusquedaConsulta();
+
+limpiarCatalogosConsulta();
+
+$('filter-teacher-results')?.replaceChildren();
+
 consultaTurno++;consultaOffset=0;for(const id of ['filter-search','filter-grade','filter-parallel','filter-teacher','filter-category','filter-status','filter-start','filter-end'])if($(id))$(id).value='';revision++;busquedaRevision++;historialRevision++;perfil=null;seleccionado=null;tipos=[];categorias=[];materias=[];$('app-screen').hidden=true;$('login-screen').hidden=false;$('login-form').reset();$('password').type='password';$('toggle-password').textContent='Mostrar';for(const id of ['recent-incidences','incidences-table','history-results','student-history','tracking-list','student-results','category-chart','status-chart','course-chart','report-content'])$(id).replaceChildren();for(const id of ['total-incidencias','total-pendientes','total-revision','total-seguimiento','total-cerrados'])$(id).textContent='—';for(const id of ['user-name','user-role'])$(id).textContent='';$('tracking-form').reset();$('tracking-incidence-id').value='';$('status-observation').value='';$('tracking-form-container').hidden=true; $('history-search').value='';$('filter-search').value='';$('filter-status').value='';$('filter-start').value='';$('filter-end').value='';reiniciarRegistro();mensaje('tracking-message','');}
 async function iniciar(session){const turno=++revision;if(!session){limpiarPantalla();return;}const p=comprobar(await db.from('usuarios').select('id,apellidos_nombres,rol,activo').eq('id',session.user.id).eq('activo',true).maybeSingle());if(turno!==revision)return;if(!p||!['inspeccion','docente','tutor','autoridad','administrador'].includes(p.rol))throw Error('Perfil no autorizado');perfil=p;await catalogos();if(turno!==revision)return;$('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;$('login-screen').hidden=true;$('app-screen').hidden=false;for(const b of document.querySelectorAll('[data-page]')){const page=b.dataset.page;b.hidden=page==='registro'?!rolesRegistro.includes(p.rol):page==='seguimiento'?!rolesSeguimiento.includes(p.rol):page==='administracion'?p.rol!=='administrador':p.rol==='administrador'||((page==='informes'&&!rolesEstadisticas.includes(p.rol))||(page==='estadisticas'&&!rolesEstadisticas.includes(p.rol)));}reiniciarRegistro();await pagina(p.rol==='administrador'?'administracion':'dashboard');}
 // RLS limita las filas. Las tablas de estudiantes no tienen acceso directo.
@@ -31,13 +38,653 @@ async function panel(){const turno=revision;const r=await Promise.all([null,...e
 let consultaTurno=0, consultaOffset=0;
 function filtrosAvanzados(){
  const panel=$('filter-search').closest('.panel'), grid=panel.querySelector('.form-grid');
- for(const [id,label,placeholder] of [['filter-grade','Grado o curso','Ej. PRUEBA - 10.º EGB'],['filter-parallel','Paralelo','Ej. A'],['filter-teacher','Usuario que reporta','Nombres o apellidos']]){
- const div=nodo('div'), l=nodo('label',label), input=nodo('input');l.htmlFor=id;input.id=id;input.placeholder=placeholder;div.append(l,input);grid.append(div);
- }
+
+// SIGIE V3.6.6 - FILTROS INTELIGENTES DE CONSULTAS
+
+for (const [id, titulo, opcion] of [
+
+    ['filter-grade', 'Grado o curso', 'Todos los cursos'],
+
+    ['filter-parallel', 'Paralelo', 'Todos los paralelos']
+
+]) {
+
+    const div = nodo('div');
+
+    const label = nodo('label', titulo);
+
+    const select = nodo('select');
+
+    label.htmlFor = id;
+
+    select.id = id;
+
+    select.add(new Option(opcion, ''));
+
+    div.append(label, select);
+
+    grid.append(div);
+
+}
+
+// BUSCADOR DE USUARIOS
+
+const usuarioDiv = nodo('div', null, 'search-container');
+
+const usuarioLabel = nodo('label', 'Usuario que reporta');
+
+const usuarioInput = nodo('input');
+
+usuarioLabel.htmlFor = 'filter-teacher';
+
+usuarioInput.id = 'filter-teacher';
+
+usuarioInput.type = 'search';
+
+usuarioInput.placeholder = 'Escriba nombres o apellidos...';
+
+usuarioInput.autocomplete = 'off';
+
+usuarioInput.setAttribute(
+    'aria-controls',
+    'filter-teacher-results'
+);
+
+const usuarioResultados = nodo(
+    'div', null, 'search-results'
+);
+
+usuarioResultados.id = 'filter-teacher-results';
+
+usuarioResultados.setAttribute('aria-live', 'polite');
+
+usuarioDiv.append(
+    usuarioLabel,
+    usuarioInput,
+    usuarioResultados
+);
+
+grid.append(usuarioDiv);
+
+// FIN DE ESTRUCTURA DE FILTROS INTELIGENTES
+
+// SIGIE V3.6.6 - BUSCADOR PREDICTIVO DE ESTUDIANTES
+
+const estudianteInput = $('filter-search');
+
+estudianteInput.placeholder =
+    'Escriba nombres, apellidos o código...';
+
+estudianteInput.autocomplete = 'off';
+
+estudianteInput.setAttribute(
+    'aria-controls',
+    'filter-student-results'
+);
+
+const estudianteResultados = nodo(
+    'div', null, 'search-results'
+);
+
+estudianteResultados.id = 'filter-student-results';
+
+estudianteResultados.setAttribute(
+    'aria-live',
+    'polite'
+);
+
+estudianteInput.parentElement.classList.add(
+    'search-container'
+);
+
+estudianteInput.after(estudianteResultados);
+
+// FIN DE ESTRUCTURA DEL BUSCADOR DE ESTUDIANTES
+
+// SIGIE V3.6.6 - EVENTOS DEL BUSCADOR ESTUDIANTIL
+
+estudianteInput.addEventListener(
+    'input',
+    buscarEstudianteConsulta
+);
+
+estudianteInput.addEventListener(
+    'focus',
+    buscarEstudianteConsulta
+);
+
+estudianteInput.addEventListener(
+    'keydown',
+    evento => {
+
+        if (evento.key === 'Escape') {
+
+            cancelarBusquedaConsulta();
+
+        }
+
+        if (evento.key === 'Enter') {
+
+            evento.preventDefault();
+
+            cancelarBusquedaConsulta();
+
+            $('search-incidences').click();
+
+        }
+
+    }
+);
+
+// FIN DE EVENTOS DEL BUSCADOR ESTUDIANTIL
+
+// SIGIE V3.6.6 - EVENTOS DE FILTROS INTELIGENTES
+
+$('filter-grade').addEventListener(
+    'change',
+    () => {
+
+        $('filter-parallel').value = '';
+
+        actualizarParalelosConsulta();
+
+        consultaOffset = 0;
+
+    }
+);
+
+usuarioInput.addEventListener(
+    'input',
+    buscarUsuarioConsulta
+);
+
+usuarioInput.addEventListener(
+    'focus',
+    buscarUsuarioConsulta
+);
+
+usuarioInput.addEventListener(
+    'keydown',
+    evento => {
+
+        if (evento.key === 'Escape') {
+
+            usuarioResultados.replaceChildren();
+
+        }
+
+        if (evento.key === 'Enter') {
+
+            evento.preventDefault();
+
+            usuarioResultados.replaceChildren();
+
+            $('search-incidences').click();
+
+        }
+
+    }
+);
+
+// FIN DE EVENTOS DE FILTROS INTELIGENTES
+
+// SIGIE V3.6.6 - BOTON LIMPIAR FILTROS
+
+const limpiarConsulta = boton(
+    'Limpiar filtros',
+    () => {
+
+        limpiarFiltrosConsulta();
+
+    }
+);
+
+limpiarConsulta.id = 'filter-clear';
+
+limpiarConsulta.className = 'btn-secondary';
+
+$('search-incidences').after(limpiarConsulta);
+
+// FIN DE ESTRUCTURA DEL BOTON LIMPIAR FILTROS
+
  const div=nodo('div'), l=nodo('label','Categoría'), sel=nodo('select');l.htmlFor='filter-category';sel.id='filter-category';div.append(l,sel);grid.append(div);
  const nav=nodo('div');nav.id='query-navigation';nav.append(boton('Anterior',()=>{consultaOffset=Math.max(0,consultaOffset-100);consultas(false).catch(errorConsulta);}),nodo('span',''),boton('Siguiente',()=>{consultaOffset+=100;consultas(false).catch(errorConsulta);}));panel.after(nav);
  const th=document.querySelector('#page-consultas thead tr');th.replaceChildren(...['Código','Fecha','Estudiante','Curso','Tutor','Reportado por','Asignatura','Categoría','Incidencia','Estado','Acciones'].map(x=>nodo('th',x)));
 }
+
+// ============================================
+// SIGIE V3.6.6 - LIMPIEZA DE FILTROS DE CONSULTA
+// ============================================
+
+function limpiarFiltrosConsulta() {
+
+
+cancelarBusquedaConsulta();
+
+consultaTurno++;
+consultaOffset = 0;
+
+
+    for (const id of [
+
+        'filter-search',
+        'filter-grade',
+        'filter-parallel',
+        'filter-teacher',
+        'filter-category',
+        'filter-status',
+        'filter-start',
+        'filter-end'
+
+    ]) {
+
+        const campo = $(id);
+
+        if (campo) campo.value = '';
+
+    }
+
+   
+// Restablecer los selectores autorizados.
+
+actualizarGradosConsulta();
+
+$('filter-student-results')?.replaceChildren();
+
+
+    $('filter-teacher-results')?.replaceChildren();
+
+    $('incidences-table').replaceChildren();
+
+    const nav = $('query-navigation');
+
+    if (nav) {
+
+        nav.children[0].disabled = true;
+
+        nav.children[1].textContent = '';
+
+        nav.children[2].disabled = true;
+
+    }
+
+    if (perfil && perfil.rol !== 'administrador') {
+
+        consultas().catch(errorConsulta);
+
+    }
+
+}
+
+// FIN DE LIMPIEZA DE FILTROS DE CONSULTA
+
+// ============================================
+// SIGIE V3.6.6 - AUTOCOMPLETADO DE ESTUDIANTES
+// ============================================
+
+let consultaBusquedaTurno = 0;
+
+let consultaBusquedaTimer = null;
+
+function cancelarBusquedaConsulta() {
+
+    consultaBusquedaTurno++;
+
+    clearTimeout(consultaBusquedaTimer);
+
+    consultaBusquedaTimer = null;
+
+    $('filter-student-results')?.replaceChildren();
+
+}
+
+function buscarEstudianteConsulta() {
+
+    cancelarBusquedaConsulta();
+
+    const campo = $('filter-search');
+
+    const resultados = $('filter-student-results');
+
+    const texto = campo.value.trim();
+
+    if (!perfil ||
+        !['inspeccion', 'autoridad', 'docente', 'tutor']
+            .includes(perfil.rol) ||
+        texto.length < 2) return;
+
+    const sesion = revision;
+
+    const turno = consultaBusquedaTurno;
+
+    const vigente = () =>
+
+        perfil &&
+        sesion === revision &&
+        turno === consultaBusquedaTurno &&
+        !$('page-consultas').hidden;
+
+    consultaBusquedaTimer = setTimeout(async () => {
+
+        if (!vigente()) return;
+
+        try {
+
+            const datos = comprobar(
+
+                await db.rpc('buscar_estudiantes', {
+
+                    p_busqueda: texto
+
+                })
+
+            );
+
+            if (!vigente()) return;
+
+            resultados.replaceChildren();
+
+            if (!Array.isArray(datos)) return;
+
+            for (const estudiante of datos.slice(0, 30)) {
+
+                const opcion = boton('', () => {
+
+                    if (!vigente()) return;
+
+                    cancelarBusquedaConsulta();
+
+                    campo.value =
+                        estudiante.apellidos_nombres;
+
+                    consultas().catch(() => {
+
+                        if (sesion === revision) {
+                            errorConsulta();
+                        }
+
+                    });
+
+                });
+
+                opcion.className = 'search-item';
+
+                opcion.append(
+
+                    nodo(
+                        'strong',
+                        estudiante.apellidos_nombres
+                    ),
+
+                    nodo(
+                        'small',
+                        `${estudiante.grado} · ${estudiante.paralelo}`
+                    )
+
+                );
+
+                resultados.append(opcion);
+
+            }
+
+        } catch (e) {
+
+            if (vigente()) {
+
+                resultados.replaceChildren(
+
+                    nodo('p', errorTexto())
+
+                );
+
+            }
+
+        }
+
+    }, 300);
+
+}
+
+// FIN DE AUTOCOMPLETADO DE ESTUDIANTES
+
+// ============================================
+// SIGIE V3.6.6 - CATALOGOS DE CONSULTAS
+// ============================================
+
+let catalogosConsulta = null;
+
+let catalogosConsultaSesion = null;
+
+let catalogosConsultaTurno = 0;
+
+function accesoCatalogosConsulta() {
+
+    return perfil &&
+        ['inspeccion', 'autoridad', 'docente', 'tutor']
+            .includes(perfil.rol);
+
+}
+
+function actualizarParalelosConsulta() {
+
+    const grado = $('filter-grade').value;
+
+    const cursos = catalogosConsulta?.cursos || [];
+
+    const filtrados = cursos.filter(c =>
+
+        !grado || c.grado === grado
+
+    );
+
+    llenarFiltroEstadistico(
+
+        'filter-parallel',
+
+        filtrados.map(c => c.paralelo),
+
+        'Todos los paralelos'
+
+    );
+
+}
+
+function actualizarGradosConsulta() {
+
+    const cursos = catalogosConsulta?.cursos || [];
+
+    llenarFiltroEstadistico(
+
+        'filter-grade',
+
+        cursos.map(c => c.grado),
+
+        'Todos los cursos'
+
+    );
+
+    actualizarParalelosConsulta();
+
+}
+
+async function cargarCatalogosConsulta() {
+
+    if (!accesoCatalogosConsulta()) return false;
+
+    const sesion = revision;
+
+    const turno = ++catalogosConsultaTurno;
+
+    const vigente = () =>
+
+        accesoCatalogosConsulta() &&
+        sesion === revision &&
+        turno === catalogosConsultaTurno;
+
+    try {
+
+        const datos = comprobar(
+
+            await db.rpc('obtener_filtros_consultas')
+
+        );
+
+        if (!vigente()) return false;
+
+        if (!Array.isArray(datos?.cursos) ||
+            !Array.isArray(datos?.usuarios)) {
+
+            throw new Error('Catalogos invalidos');
+
+        }
+
+        catalogosConsulta = datos;
+
+        catalogosConsultaSesion = sesion;
+
+        actualizarGradosConsulta();
+
+        return true;
+
+    } catch (e) {
+
+        if (vigente()) {
+
+            limpiarCatalogosConsulta();
+
+            console.error(
+                'No se pudieron cargar los filtros de consulta'
+            );
+
+        }
+
+        return false;
+
+    }
+
+}
+
+function limpiarCatalogosConsulta() {
+
+    catalogosConsultaTurno++;
+
+    catalogosConsulta = null;
+
+    catalogosConsultaSesion = null;
+
+    if ($('filter-grade')) {
+
+        $('filter-grade').replaceChildren(
+
+            new Option('Todos los cursos', '')
+
+        );
+
+    }
+
+    if ($('filter-parallel')) {
+
+        $('filter-parallel').replaceChildren(
+
+            new Option('Todos los paralelos', '')
+
+        );
+
+    }
+
+    if ($('filter-teacher')) {
+
+        $('filter-teacher').value = '';
+
+    }
+
+    $('filter-teacher-results')?.replaceChildren();
+
+}
+
+// FIN DE CATALOGOS DE CONSULTAS
+
+// ============================================
+// SIGIE V3.6.6 - AUTOCOMPLETADO DE USUARIOS
+// ============================================
+
+function buscarUsuarioConsulta() {
+
+    const campo = $('filter-teacher');
+
+    const resultados = $('filter-teacher-results');
+
+    resultados.replaceChildren();
+
+    if (!accesoCatalogosConsulta() ||
+        catalogosConsultaSesion !== revision ||
+        !catalogosConsulta ||
+        $('page-consultas').hidden) {
+
+        return;
+
+    }
+
+    const texto = normalizarBusquedaInforme(
+        campo.value.trim()
+    );
+
+    if (texto.length < 2) return;
+
+    const sesion = revision;
+
+    const turno = catalogosConsultaTurno;
+
+    const coincidencias = catalogosConsulta.usuarios
+        .filter(u =>
+
+            normalizarBusquedaInforme(u.nombre)
+                .includes(texto)
+
+        )
+        .slice(0, 20);
+
+    for (const usuario of coincidencias) {
+
+        const opcion = boton('', () => {
+
+            if (!accesoCatalogosConsulta() ||
+                sesion !== revision ||
+                turno !== catalogosConsultaTurno ||
+                $('page-consultas').hidden) return;
+
+            campo.value = usuario.nombre;
+
+            resultados.replaceChildren();
+
+            consultaOffset = 0;
+
+            consultas().catch(() => {
+
+                if (sesion === revision) {
+                    errorConsulta();
+                }
+
+            });
+
+        });
+
+        opcion.className = 'search-item';
+
+        opcion.append(
+
+            nodo('strong', usuario.nombre)
+
+        );
+
+        resultados.append(opcion);
+
+    }
+
+}
+
+// FIN DE AUTOCOMPLETADO DE USUARIOS DE CONSULTA
+
 function errorConsulta(){const t=$('incidences-table');t.replaceChildren();const tr=nodo('tr'),td=nodo('td',errorTexto());td.colSpan=11;tr.append(td);t.append(tr);}
 function fechaVisible(s){return s?String(s).split('-').reverse().join('/'):'—';}
 async function consultas(reiniciar=true){
@@ -58,7 +705,23 @@ async function consultas(reiniciar=true){
 async function mostrarHistorial(s){const turno=revision, h=historialRevision;const rs=await registros({matricula:s.matricula_id});if(turno!==revision||h!==historialRevision)return;$('student-history').replaceChildren(nodo('h2',s.apellidos_nombres),nodo('p',`${s.grado} · ${s.paralelo}`),...rs.map(tarjeta));if(!rs.length)$('student-history').append(nodo('p','Sin incidencias visibles para su perfil.'));}
 async function listaSeguimiento(){const turno=revision;const rs=await registros();if(turno!==revision)return;$('tracking-list').replaceChildren();for(const r of rs){const c=tarjeta(r);c.append(boton('Ver caso',()=>abrirCaso(r)));$('tracking-list').append(c);}}
 async function abrirCaso(r){try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
-async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();if(cargar&&p==='consultas')await consultas();if(cargar&&p==='estadisticas')
+async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();
+if(cargar&&p==='consultas'){
+
+    const sesionConsulta = revision;
+
+    await cargarCatalogosConsulta();
+
+    if(sesionConsulta === revision &&
+       accesoCatalogosConsulta() &&
+       !$('page-consultas').hidden){
+
+        await consultas();
+
+    }
+
+}
+if(cargar&&p==='estadisticas')
 await cargarEstadisticas();if(cargar&&p==='informes')await cargarCatalogosInforme();
 ;if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
 function ocupar(b,fn){return async ev=>{ev?.preventDefault();if(b.disabled)return;b.disabled=true;const turno=revision;try{await fn();}finally{if(turno===revision)b.disabled=false;}};}
