@@ -13,6 +13,15 @@
 
 
 
+<style>
+#page-retiros [hidden]{display:none!important}
+#page-retiros .retiro-header{background:#203653;color:white;border-bottom:4px solid #d4b477}
+#page-retiros .retiro-header h1{color:white}
+#page-retiros .retiro-card{border:1px solid #d5dce5;border-left:4px solid #73253e;border-radius:8px;padding:16px;margin:14px 0;overflow-wrap:anywhere}
+#page-retiros .retiro-entrega{display:grid;gap:8px;margin:12px 0}
+#page-retiros input:not([type=checkbox]),#page-retiros textarea{max-width:100%;box-sizing:border-box}
+#page-retiros .btn-primary,#page-retiros .btn-secondary{margin-top:8px}
+</style>
 </head>
 
 <body>
@@ -209,6 +218,7 @@
                 Generar informes
             </button>
 
+            <button data-page="retiros" hidden>Retiros estudiantiles</button>
             <button data-page="administracion">
                 Administración
             </button>
@@ -1652,7 +1662,34 @@
 
 </section>
 
-        </main>
+        
+<section id="page-retiros" class="page" hidden>
+    <div class="panel retiro-header"><h1>Retiros estudiantiles</h1><p>Inspección y Recepción · SIGIE v4.0</p></div>
+    <form id="retiro-form" class="panel" hidden>
+        <h2>Autorizar retiro</h2>
+        <label for="retiro-search">Buscar estudiante</label>
+        <input id="retiro-search" type="search" autocomplete="off">
+        <div id="retiro-search-results" class="search-results"></div>
+        <p id="retiro-selected" aria-live="polite"></p>
+        <label for="retiro-motivo">Motivo del retiro</label>
+        <input id="retiro-motivo" required maxlength="500">
+        <label for="retiro-persona">Persona autorizada para retirar</label>
+        <input id="retiro-persona" required maxlength="200">
+        <label for="retiro-observaciones">Observaciones (opcional)</label>
+        <textarea id="retiro-observaciones" maxlength="2000" rows="2"></textarea>
+        <button id="retiro-save" class="btn-primary" type="submit" disabled>Autorizar retiro</button>
+    </form>
+    <div class="panel">
+        <h2>Consulta de retiros</h2>
+        <label for="retiro-date">Fecha de autorización</label>
+        <input id="retiro-date" type="date">
+        <button id="retiro-refresh" class="btn-secondary" type="button">Actualizar retiros</button>
+        <div id="retiro-message" role="status" aria-live="polite"></div>
+        <div id="retiro-list"></div>
+    </div>
+</section>
+
+</main>
 
     </div>
 
@@ -1685,7 +1722,7 @@
 <script defer src="exceljs.min.js"></script>
 
 
-<script defer src="app.js?v=3.9"></script>
+<script defer src="app.js?v=4.0"></script>
 
 
 </body>
