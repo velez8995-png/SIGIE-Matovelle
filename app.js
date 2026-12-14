@@ -4696,6 +4696,94 @@ async function cargarRetiros(){
         const datos=comprobar(await db.rpc('consultar_retiros',{p_fecha:$('retiro-date').value}));
         if(!retiroVigente(r)||t!==retiroTurno)return;
         detectarNuevosRetiros(datos);
+        
+// SIGIE V4.2.2 - Contadores de retiros
+const totalRetiros = datos.length;
+
+const pendientesRetiros = datos.filter(
+    item => item.estado === 'Autorizado'
+).length;
+
+const entregadosRetiros = datos.filter(
+    item => item.estado === 'Entregado'
+).length;
+
+const canceladosRetiros = datos.filter(
+    item => item.estado === 'Cancelado'
+).length;
+
+let resumenRetiros = $('retiro-resumen');
+
+if (!resumenRetiros) {
+    resumenRetiros = nodo('div');
+    resumenRetiros.id = 'retiro-resumen';
+
+    $('retiro-list').before(resumenRetiros);
+}
+
+resumenRetiros.style.display = 'grid';
+resumenRetiros.style.gridTemplateColumns =
+    'repeat(auto-fit, minmax(160px, 1fr))';
+resumenRetiros.style.gap = '12px';
+resumenRetiros.style.margin = '16px 0';
+
+resumenRetiros.replaceChildren();
+
+const indicadoresRetiros = [
+    {
+        titulo: 'Total de autorizaciones',
+        valor: totalRetiros,
+        color: '#1e344e'
+    },
+    {
+        titulo: 'Pendientes de entrega',
+        valor: pendientesRetiros,
+        color: '#b7791f'
+    },
+    {
+        titulo: 'Retiros entregados',
+        valor: entregadosRetiros,
+        color: '#218653'
+    },
+    {
+        titulo: 'Autorizaciones canceladas',
+        valor: canceladosRetiros,
+        color: '#b91c1c'
+    }
+];
+
+for (const indicador of indicadoresRetiros) {
+    const tarjeta = nodo('div');
+
+    tarjeta.style.background = '#ffffff';
+    tarjeta.style.border = '1px solid #dce1e7';
+    tarjeta.style.borderLeft =
+        '5px solid ' + indicador.color;
+    tarjeta.style.borderRadius = '10px';
+    tarjeta.style.padding = '16px';
+    tarjeta.style.textAlign = 'center';
+    tarjeta.style.boxShadow =
+        '0 2px 6px rgba(0,0,0,0.05)';
+
+    const numero = nodo(
+        'div', String(indicador.valor)
+    );
+
+    numero.style.fontSize = '32px';
+    numero.style.fontWeight = '700';
+    numero.style.color = indicador.color;
+
+    const titulo = nodo(
+        'div', indicador.titulo
+    );
+
+    titulo.style.fontSize = '13px';
+    titulo.style.color = '#475569';
+
+    tarjeta.append(numero, titulo);
+    resumenRetiros.append(tarjeta);
+}
+
         const lista=$('retiro-list'); lista.replaceChildren();
         if(!datos.length)lista.append(nodo('p','No hay retiros para esta fecha.'));
         for(const item of datos){
