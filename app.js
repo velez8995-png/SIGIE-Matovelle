@@ -4672,6 +4672,45 @@ function prepararRetiros(){
     $('retiro-motivo').onchange=actualizarMotivoRetiro;
     $('retiro-refresh').onclick=cargarRetiros;
     $('retiro-date').onchange=cargarRetiros;
+    
+// SIGIE V4.2 - Actualizacion automatica en Recepcion
+if (window.sigieRetiroIntervalo) {
+    clearInterval(window.sigieRetiroIntervalo);
+}
+
+window.sigieRetiroIntervalo = setInterval(async () => {
+    if (perfil?.rol !== 'recepcion') return;
+
+    const paginaRetiros = $('page-retiros');
+    const listaRetiros = $('retiro-list');
+    const botonActualizar = $('retiro-refresh');
+
+    if (!paginaRetiros || paginaRetiros.hidden) return;
+    if (document.hidden || retiroOcupado) return;
+    if (!listaRetiros || !botonActualizar) return;
+    if (botonActualizar.disabled) return;
+
+    // No interrumpir al funcionario mientras llena el formulario.
+    if (listaRetiros.contains(document.activeElement)) return;
+
+    const formularioEnUso = Array.from(
+        listaRetiros.querySelectorAll('input, select, textarea')
+    ).some(campo => {
+        if (campo.disabled || campo.readOnly) return false;
+
+        if (campo.type === 'checkbox' || campo.type === 'radio') {
+            return campo.checked;
+        }
+
+        return campo.value.trim() !== '';
+    });
+
+    if (formularioEnUso) return;
+
+    await cargarRetiros();
+
+}, 10000);
+
     $('retiro-search').oninput=()=>{
         clearTimeout(retiroTimer);const t=++retiroBusqueda,r=revision;
         retiroAlumno=null;$('retiro-persona-modo').value='';actualizarPersonaRetiro();$('retiro-observaciones').value='';$('retiro-save').disabled=true;$('retiro-selected').textContent='';
