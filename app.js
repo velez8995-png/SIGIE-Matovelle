@@ -4793,6 +4793,43 @@ for (const indicador of indicadoresRetiros) {
                 nodo('p',`Autorizado: ${fechaRetiro(item.fecha_autorizacion)} · ${item.autorizado_por}`));
             if(inspeccion && item.motivo)card.append(nodo('p',`Motivo: ${item.motivo}`));
             if(inspeccion && item.observaciones)card.append(nodo('p',`Observaciones: ${item.observaciones}`));
+            
+// SIGIE V4.2.3 - Detalles de cancelacion
+if (inspeccion && item.estado === 'Cancelado') {
+
+    const detalleCancelacion = nodo('div');
+
+    detalleCancelacion.style.background = '#fff5f5';
+    detalleCancelacion.style.borderLeft = '4px solid #b91c1c';
+    detalleCancelacion.style.borderRadius = '6px';
+    detalleCancelacion.style.padding = '12px';
+    detalleCancelacion.style.marginTop = '12px';
+
+    const tituloCancelacion = nodo(
+        'h4', 'Detalles de la cancelación'
+    );
+
+    tituloCancelacion.style.color = '#b91c1c';
+    tituloCancelacion.style.margin = '0 0 8px';
+
+    detalleCancelacion.append(
+        tituloCancelacion,
+
+        nodo('p', 'Fecha y hora: ' +
+            (item.fecha_cancelacion
+                ? fechaRetiro(item.fecha_cancelacion)
+                : 'No registrada')),
+
+        nodo('p', 'Cancelado por: ' +
+            (item.cancelado_por || 'No registrado')),
+
+        nodo('p', 'Motivo de cancelación: ' +
+            (item.motivo_cancelacion || 'No registrado'))
+    );
+
+    card.append(detalleCancelacion);
+}
+
             if(item.estado==='Entregado')card.append(nodo('p',`Salida: ${fechaRetiro(item.fecha_salida)} · ${item.entregado_por}`),nodo('p',`Retiró: ${item.persona_retira} · ${item.parentesco}`));
             if(item.estado==='Autorizado'){
                 if($('retiro-date').value===fechaHora().fecha){
