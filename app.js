@@ -4729,9 +4729,14 @@ resumenRetiros.style.margin = '16px 0';
 
 resumenRetiros.replaceChildren();
 
+
+// SIGIE V4.2.4 - Indicadores por departamento
+
 const indicadoresRetiros = [
     {
-        titulo: 'Total de autorizaciones',
+        titulo: inspeccion
+            ? 'Total de autorizaciones'
+            : 'Total de retiros visibles',
         valor: totalRetiros,
         color: '#1e344e'
     },
@@ -4744,13 +4749,16 @@ const indicadoresRetiros = [
         titulo: 'Retiros entregados',
         valor: entregadosRetiros,
         color: '#218653'
-    },
-    {
+    }
+];
+
+if (inspeccion) {
+    indicadoresRetiros.push({
         titulo: 'Autorizaciones canceladas',
         valor: canceladosRetiros,
         color: '#b91c1c'
-    }
-];
+    });
+}
 
 for (const indicador of indicadoresRetiros) {
     const tarjeta = nodo('div');
