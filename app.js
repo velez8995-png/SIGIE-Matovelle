@@ -4683,6 +4683,697 @@ function detectarNuevosRetiros(datos){
         );
     }
 }
+
+// =================================================
+// SIGIE V4.3 - INFORMES Y ESTADISTICAS DE RETIROS
+// =================================================
+
+function prepararInformesRetiros(datos) {
+
+    $('retiro-reportes')?.remove();
+
+    // Acceso exclusivo de Inspeccion.
+    if (perfil?.rol !== 'inspeccion') return;
+
+    const revisionInforme = revision;
+    const usuarioInforme = perfil.id;
+    const fecha = $('retiro-date').value;
+
+    const responsable = perfil.apellidos_nombres;
+
+    function informeVigente() {
+        return perfil?.rol === 'inspeccion'
+            && perfil.id === usuarioInforme
+            && revision === revisionInforme
+            && retiroVigente(revisionInforme)
+            && $('retiro-date').value === fecha;
+    }
+
+    const total = datos.length;
+
+    const pendientes = datos.filter(
+        x => x.estado === 'Autorizado'
+    ).length;
+
+    const entregados = datos.filter(
+        x => x.estado === 'Entregado'
+    ).length;
+
+    const cancelados = datos.filter(
+        x => x.estado === 'Cancelado'
+    ).length;
+
+    const resumen = [
+        ['Total de autorizaciones', total, '#1e344e'],
+        ['Pendientes de entrega', pendientes, '#b7791f'],
+        ['Retiros entregados', entregados, '#218653'],
+        ['Cancelados', cancelados, '#b91c1c']
+    ];
+
+    const fechaTexto = valor =>
+        valor ? fechaRetiro(valor) : '';
+
+    const encabezados = [
+        'N.',
+        'Estudiante',
+        'Curso',
+        'Codigo',
+        'Estado',
+        'Motivo del retiro',
+        'Persona autorizada',
+        'Fecha y hora de autorizacion',
+        'Autorizado por',
+        'Persona que retira',
+        'Parentesco',
+        'Fecha y hora de salida',
+        'Entregado por',
+        'Fecha de cancelacion',
+        'Cancelado por',
+        'Motivo de cancelacion'
+    ];
+
+    const filas = datos.map((x, i) => [
+        i + 1,
+        x.estudiante || '',
+        `${x.grado || ''} ${x.paralelo || ''}`,
+        x.codigo_estudiante || '',
+        x.estado || '',
+        x.motivo || '',
+        x.persona_autorizada || '',
+        fechaTexto(x.fecha_autorizacion),
+        x.autorizado_por || '',
+        x.persona_retira || '',
+        x.parentesco || '',
+        fechaTexto(x.fecha_salida),
+        x.entregado_por || '',
+        fechaTexto(x.fecha_cancelacion),
+        x.cancelado_por || '',
+        x.motivo_cancelacion || ''
+    ]);
+
+    // Contenedor de herramientas.
+
+    const panel = nodo('div');
+    panel.id = 'retiro-reportes';
+    panel.style.margin = '16px 0';
+
+    const herramientas = nodo('div');
+    herramientas.style.display = 'flex';
+    herramientas.style.flexWrap = 'wrap';
+    herramientas.style.gap = '12px';
+
+    function botonInforme(texto, color, accion) {
+        const b = nodo('button', texto);
+        b.type = 'button';
+        b.style.background = color;
+        b.style.color = '#ffffff';
+        b.style.border = '0';
+        b.style.borderRadius = '7px';
+        b.style.padding = '12px 18px';
+        b.style.fontWeight = '600';
+        b.style.cursor = 'pointer';
+        b.style.flex = '1';
+
+        b.onclick = () => {
+            if (!informeVigente()) {
+                alert('Actualice la consulta de retiros.');
+                return;
+            }
+
+            accion();
+        };
+
+        return b;
+    }
+
+    // =============================================
+    // 1. INFORME PDF
+    // =============================================
+
+    function generarPDF() {
+
+        const ventana = window.open('', '_blank');
+
+        if (!ventana) {
+            alert('Permita las ventanas emergentes.');
+            return;
+        }
+
+        ventana.opener = null;
+
+        const d = ventana.document;
+
+        d.title = 'SIGIE - Retiros ' + fecha;
+        d.documentElement.lang = 'es';
+
+        function crear(tag, texto) {
+            const el = d.createElement(tag);
+
+            if (texto !== undefined) {
+                el.textContent = String(texto);
+            }
+
+            return el;
+        }
+
+        const estilo = crear('style');
+
+        estilo.textContent = `
+            @page {
+                size: A4 landscape;
+                margin: 12mm;
+            }
+
+            body {
+                font-family: Arial, sans-serif;
+                color: #1e344e;
+                font-size: 10px;
+                margin: 18px;
+            }
+
+            header {
+                text-align: center;
+                border-bottom: 2px solid #b59a59;
+                padding-bottom: 10px;
+            }
+
+            header img {
+                width: 65px;
+                height: 65px;
+                object-fit: contain;
+            }
+
+            h1 {
+                font-size: 18px;
+                margin: 5px 0;
+            }
+
+            h2 {
+                font-size: 15px;
+                color: #75213e;
+                margin: 12px 0;
+            }
+
+            .resumen {
+                display: flex;
+                gap: 10px;
+                margin: 18px 0;
+            }
+
+            .indicador {
+                flex: 1;
+                border: 1px solid #dce1e7;
+                padding: 12px;
+                text-align: center;
+            }
+
+            .indicador strong {
+                display: block;
+                font-size: 22px;
+                margin-bottom: 5px;
+            }
+
+            table {
+                width: 100%;
+                border-collapse: collapse;
+                table-layout: fixed;
+            }
+
+            th, td {
+                border: 1px solid #cbd5e1;
+                padding: 5px;
+                text-align: left;
+                vertical-align: top;
+                overflow-wrap: anywhere;
+                font-size: 9px;
+            }
+
+            th {
+                background: #1e344e;
+                color: white;
+            }
+
+            tr:nth-child(even) {
+                background: #f1f5f9;
+            }
+
+            tr {
+                break-inside: avoid;
+            }
+
+            thead {
+                display: table-header-group;
+            }
+
+            .firmas {
+                display: flex;
+                gap: 100px;
+                justify-content: center;
+                margin-top: 60px;
+                break-inside: avoid;
+            }
+
+            .firma {
+                border-top: 1px solid #1e344e;
+                width: 220px;
+                text-align: center;
+                padding-top: 8px;
+            }
+
+            footer {
+                margin-top: 24px;
+                padding: 10px;
+                text-align: center;
+                border-top: 2px solid #b59a59;
+                color: #75213e;
+                font-weight: bold;
+            }
+
+            button {
+                padding: 12px 20px;
+                margin-bottom: 15px;
+                background: #75213e;
+                color: white;
+                border: 0;
+                border-radius: 6px;
+                cursor: pointer;
+            }
+
+            @media print {
+                button {
+                    display: none !important;
+                }
+
+                body {
+                    margin: 0;
+                    print-color-adjust: exact;
+                    -webkit-print-color-adjust: exact;
+                }
+            }
+        `;
+
+        d.head.append(estilo);
+
+        const imprimir = crear(
+            'button', 'Imprimir / Guardar como PDF'
+        );
+
+        imprimir.onclick = () => ventana.print();
+
+        d.body.append(imprimir);
+
+        const cabecera = crear('header');
+
+        const logo = crear('img');
+
+        logo.src = new URL(
+            'ESCUDOS DE JMM-03.png',
+            document.baseURI
+        ).href;
+
+        logo.alt = 'Escudo institucional';
+
+        cabecera.append(
+            logo,
+            crear('h1',
+                'UNIDAD EDUCATIVA JULIO MARÍA MATOVELLE'),
+            crear('p', 'LA TRONCAL - ECUADOR'),
+            crear('h2',
+                'INFORME DE RETIROS ESTUDIANTILES'),
+            crear('p', 'Departamento de Inspección'),
+            crear('p', 'Fecha de consulta: ' + fecha),
+            crear('p', 'Generado por: ' + responsable),
+            crear('p',
+                'Uso interno institucional - Confidencial')
+        );
+
+        d.body.append(cabecera);
+
+        const indicadores = crear('div');
+        indicadores.className = 'resumen';
+
+        resumen.forEach(([nombre, valor, color]) => {
+
+            const tarjeta = crear('div');
+            tarjeta.className = 'indicador';
+            tarjeta.style.borderLeft =
+                '5px solid ' + color;
+
+            const numero = crear('strong', valor);
+            numero.style.color = color;
+
+            tarjeta.append(numero, crear('div', nombre));
+            indicadores.append(tarjeta);
+        });
+
+        d.body.append(indicadores);
+
+        function crearTabla(titulos, registros) {
+
+            const tabla = crear('table');
+            const thead = crear('thead');
+            const tr = crear('tr');
+
+            titulos.forEach(t =>
+                tr.append(crear('th', t))
+            );
+
+            thead.append(tr);
+            tabla.append(thead);
+
+            const tbody = crear('tbody');
+
+            registros.forEach(registro => {
+                const fila = crear('tr');
+
+                registro.forEach(valor =>
+                    fila.append(crear('td', valor))
+                );
+
+                tbody.append(fila);
+            });
+
+            tabla.append(tbody);
+            return tabla;
+        }
+
+        d.body.append(
+            crear('h2', '1. Detalle de retiros')
+        );
+
+        d.body.append(crearTabla(
+            [
+                'N.',
+                'Estudiante',
+                'Curso',
+                'Estado',
+                'Motivo',
+                'Persona autorizada',
+                'Autorización',
+                'Salida'
+            ],
+            datos.map((x, i) => [
+                i + 1,
+                x.estudiante || '',
+                `${x.grado || ''} ${x.paralelo || ''}`,
+                x.estado || '',
+                x.motivo || '',
+                x.persona_autorizada || '',
+                fechaTexto(x.fecha_autorizacion),
+                fechaTexto(x.fecha_salida)
+            ])
+        ));
+
+        d.body.append(
+            crear('h2', '2. Trazabilidad de los retiros')
+        );
+
+        d.body.append(crearTabla(
+            [
+                'Estudiante',
+                'Autorizado por',
+                'Persona que retira',
+                'Parentesco',
+                'Entregado por'
+            ],
+            datos.map(x => [
+                x.estudiante || '',
+                x.autorizado_por || '',
+                x.persona_retira || '',
+                x.parentesco || '',
+                x.entregado_por || ''
+            ])
+        ));
+
+        const listaCancelados = datos.filter(
+            x => x.estado === 'Cancelado'
+        );
+
+        if (listaCancelados.length) {
+
+            d.body.append(
+                crear('h2', '3. Detalle de cancelaciones')
+            );
+
+            d.body.append(crearTabla(
+                [
+                    'Estudiante',
+                    'Fecha y hora',
+                    'Cancelado por',
+                    'Motivo de cancelación'
+                ],
+                listaCancelados.map(x => [
+                    x.estudiante || '',
+                    fechaTexto(x.fecha_cancelacion),
+                    x.cancelado_por || '',
+                    x.motivo_cancelacion || ''
+                ])
+            ));
+        }
+
+        const firmas = crear('div');
+        firmas.className = 'firmas';
+
+        [
+            'Responsable de Inspección',
+            'Autoridad institucional'
+        ].forEach(texto => {
+
+            const firma = crear('div', texto);
+            firma.className = 'firma';
+            firmas.append(firma);
+        });
+
+        d.body.append(
+            firmas,
+            crear('footer', 'Somos Matovelle')
+        );
+
+        ventana.focus();
+    }
+
+    // =============================================
+    // 2. EXPORTACION A EXCEL
+    // =============================================
+
+    function exportarExcel() {
+
+        if (typeof XLSX === 'undefined') {
+            alert('La biblioteca Excel no esta disponible.');
+            return;
+        }
+
+        const libro = XLSX.utils.book_new();
+
+        const hojaResumen = XLSX.utils.aoa_to_sheet([
+            ['UNIDAD EDUCATIVA JULIO MARÍA MATOVELLE'],
+            ['INFORME DE RETIROS ESTUDIANTILES'],
+            ['Departamento de Inspección'],
+            ['Fecha de consulta', fecha],
+            ['Responsable', responsable],
+            ['Uso interno institucional - Confidencial'],
+            [],
+            ['Indicador', 'Cantidad'],
+            ...resumen.map(x => [x[0], x[1]])
+        ]);
+
+        hojaResumen['!cols'] = [
+            {wch: 50},
+            {wch: 25}
+        ];
+
+        const hojaDetalle = XLSX.utils.aoa_to_sheet([
+            encabezados,
+            ...filas
+        ]);
+
+        hojaDetalle['!cols'] = [
+            {wch: 6},
+            {wch: 38},
+            {wch: 18},
+            {wch: 18},
+            {wch: 16},
+            {wch: 30},
+            {wch: 38},
+            {wch: 25},
+            {wch: 30},
+            {wch: 38},
+            {wch: 20},
+            {wch: 25},
+            {wch: 30},
+            {wch: 25},
+            {wch: 30},
+            {wch: 50}
+        ];
+
+        hojaDetalle['!autofilter'] = {
+            ref: XLSX.utils.encode_range({
+                s: {r: 0, c: 0},
+                e: {
+                    r: filas.length,
+                    c: encabezados.length - 1
+                }
+            })
+        };
+
+        XLSX.utils.book_append_sheet(
+            libro, hojaResumen, 'Resumen'
+        );
+
+        XLSX.utils.book_append_sheet(
+            libro, hojaDetalle, 'Detalle de retiros'
+        );
+
+        const hojaCancelados = XLSX.utils.aoa_to_sheet([
+            encabezados,
+            ...filas.filter(x => x[4] === 'Cancelado')
+        ]);
+
+        hojaCancelados['!cols'] = hojaDetalle['!cols'];
+
+        XLSX.utils.book_append_sheet(
+            libro, hojaCancelados, 'Cancelaciones'
+        );
+
+        XLSX.writeFile(
+            libro,
+            `SIGIE_Retiros_${fecha}.xlsx`
+        );
+    }
+
+    // =============================================
+    // 3. ESTADISTICAS
+    // =============================================
+
+    const estadisticas = nodo('div');
+    estadisticas.hidden = true;
+
+    estadisticas.style.background = '#ffffff';
+    estadisticas.style.border = '1px solid #dce1e7';
+    estadisticas.style.borderRadius = '10px';
+    estadisticas.style.padding = '20px';
+    estadisticas.style.marginTop = '15px';
+
+    estadisticas.append(
+        nodo('h3', 'Estadísticas de retiros'),
+        nodo('p', 'Fecha de consulta: ' + fecha)
+    );
+
+    function agregarBarra(nombre, cantidad, color) {
+
+        const porcentaje = total
+            ? cantidad / total * 100
+            : 0;
+
+        const etiqueta = nodo(
+            'p',
+            `${nombre}: ${cantidad} (${porcentaje.toFixed(1)} %)`
+        );
+
+        const fondo = nodo('div');
+
+        fondo.style.background = '#e2e8f0';
+        fondo.style.height = '22px';
+        fondo.style.borderRadius = '6px';
+        fondo.style.overflow = 'hidden';
+        fondo.style.marginBottom = '15px';
+
+        const barra = nodo('div');
+
+        barra.style.background = color;
+        barra.style.width = porcentaje + '%';
+        barra.style.height = '100%';
+
+        fondo.append(barra);
+        estadisticas.append(etiqueta, fondo);
+    }
+
+    agregarBarra('Pendientes', pendientes, '#b7791f');
+    agregarBarra('Entregados', entregados, '#218653');
+    agregarBarra('Cancelados', cancelados, '#b91c1c');
+
+    // Distribucion por grado y paralelo.
+
+    estadisticas.append(
+        nodo('h3', 'Retiros por grado y paralelo')
+    );
+
+    const porCurso = new Map();
+
+    datos.forEach(x => {
+        const curso =
+            `${x.grado || ''} ${x.paralelo || ''}`.trim();
+
+        porCurso.set(
+            curso,
+            (porCurso.get(curso) || 0) + 1
+        );
+    });
+
+    [...porCurso.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([curso, cantidad]) => {
+            agregarBarra(
+                curso, cantidad, '#1e344e'
+            );
+        });
+
+    // Distribucion por motivo.
+
+    estadisticas.append(
+        nodo('h3', 'Retiros por motivo')
+    );
+
+    const porMotivo = new Map();
+
+    datos.forEach(x => {
+        const motivo = x.motivo || 'Sin motivo';
+
+        porMotivo.set(
+            motivo,
+            (porMotivo.get(motivo) || 0) + 1
+        );
+    });
+
+    [...porMotivo.entries()]
+        .sort((a, b) => b[1] - a[1])
+        .forEach(([motivo, cantidad]) => {
+            agregarBarra(
+                motivo, cantidad, '#75213e'
+            );
+        });
+
+    // Activar herramientas.
+
+    herramientas.append(
+
+        botonInforme(
+            'Generar informe PDF',
+            '#75213e',
+            generarPDF
+        ),
+
+        botonInforme(
+            'Exportar a Excel',
+            '#218653',
+            exportarExcel
+        ),
+
+        botonInforme(
+            'Ver estadísticas',
+            '#1e344e',
+            () => {
+                estadisticas.hidden =
+                    !estadisticas.hidden;
+            }
+        )
+    );
+
+    panel.append(herramientas, estadisticas);
+
+    $('retiro-list').before(panel);
+}
+
 async function cargarRetiros(){
     if(!accesoRetiros())return;
     const r=revision, t=++retiroTurno;
@@ -4696,7 +5387,8 @@ async function cargarRetiros(){
         const datos=comprobar(await db.rpc('consultar_retiros',{p_fecha:$('retiro-date').value}));
         if(!retiroVigente(r)||t!==retiroTurno)return;
         detectarNuevosRetiros(datos);
-        
+        $('retiro-reportes')?.remove();
+$('retiro-resumen')?.remove();
 // SIGIE V4.2.2 - Contadores de retiros
 const totalRetiros = datos.length;
 
@@ -4791,7 +5483,7 @@ for (const indicador of indicadoresRetiros) {
     tarjeta.append(numero, titulo);
     resumenRetiros.append(tarjeta);
 }
-
+prepararInformesRetiros(datos);
         const lista=$('retiro-list'); lista.replaceChildren();
         if(!datos.length)lista.append(nodo('p','No hay retiros para esta fecha.'));
         for(const item of datos){
