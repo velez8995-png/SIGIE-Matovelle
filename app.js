@@ -4587,6 +4587,102 @@ function errorRetiro(e){
     if(e?.code==='P0001')return e.message;
     return errorTexto();
 }
+
+// SIGIE V4.2 - Alertas sonoras de retiros
+
+let retiroAlertaContexto = null;
+let retiroAlertaClave = '';
+let retiroAlertasVistas = new Set();
+
+function activarSonidoRetiros(){
+    if(perfil?.rol !== 'recepcion') return;
+
+    try {
+        const Audio = window.AudioContext ||
+                      window.webkitAudioContext;
+
+        if(!Audio) return;
+
+        if(!retiroAlertaContexto){
+            retiroAlertaContexto = new Audio();
+        }
+
+        retiroAlertaContexto.resume().catch(()=>{});
+    } catch(e){
+        console.warn('Audio no disponible', e);
+    }
+}
+
+document.addEventListener(
+    'click', activarSonidoRetiros
+);
+
+function sonarAlertaRetiro(){
+    try {
+        const ctx = retiroAlertaContexto;
+
+        if(!ctx || ctx.state !== 'running') return;
+
+        [0, 0.25, 0.50].forEach((inicio, i)=>{
+            const oscilador = ctx.createOscillator();
+            const volumen = ctx.createGain();
+
+            oscilador.type = 'sine';
+            oscilador.frequency.value =
+                i === 2 ? 1000 : 800;
+
+            volumen.gain.value = 0.15;
+
+            oscilador.connect(volumen);
+            volumen.connect(ctx.destination);
+
+            oscilador.start(ctx.currentTime + inicio);
+            oscilador.stop(
+                ctx.currentTime + inicio + 0.18
+            );
+        });
+    } catch(e){
+        console.warn('Error de alerta sonora', e);
+    }
+}
+
+function detectarNuevosRetiros(datos){
+    if(perfil?.rol !== 'recepcion') return;
+
+    const clave = revision + ':' +
+        perfil.id + ':' + $('retiro-date').value;
+
+    const pendientes = datos.filter(
+        item => item.estado === 'Autorizado'
+    );
+
+    if(retiroAlertaClave !== clave){
+        retiroAlertaClave = clave;
+        retiroAlertasVistas = new Set(
+            pendientes.map(item => item.id)
+        );
+        return;
+    }
+
+    const nuevos = pendientes.filter(
+        item => !retiroAlertasVistas.has(item.id)
+    );
+
+    pendientes.forEach(
+        item => retiroAlertasVistas.add(item.id)
+    );
+
+    if(nuevos.length > 0){
+        sonarAlertaRetiro();
+
+        mensaje(
+            'retiro-message',
+            'Nuevas autorizaciones de retiro: ' +
+            nuevos.length,
+            'success'
+        );
+    }
+}
 async function cargarRetiros(){
     if(!accesoRetiros())return;
     const r=revision, t=++retiroTurno;
@@ -4599,6 +4695,7 @@ async function cargarRetiros(){
     try{
         const datos=comprobar(await db.rpc('consultar_retiros',{p_fecha:$('retiro-date').value}));
         if(!retiroVigente(r)||t!==retiroTurno)return;
+        detectarNuevosRetiros(datos);
         const lista=$('retiro-list'); lista.replaceChildren();
         if(!datos.length)lista.append(nodo('p','No hay retiros para esta fecha.'));
         for(const item of datos){
