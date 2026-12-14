@@ -4547,10 +4547,33 @@ function prepararAdministracion(){
 let retiroTurno=0, retiroBusqueda=0, retiroAlumno=null, retiroTimer=null, retiroOcupado=false;
 function accesoRetiros(){return ['inspeccion','recepcion'].includes(perfil?.rol);}
 function retiroVigente(r){return r===revision && accesoRetiros() && !$('page-retiros').hidden;}
+const parentescosRetiro = ['Madre','Padre','Hermano/a','Abuelo/a','Tío/a','Primo/a','Representante legal','Apoderado/a','Otro'];
+function representanteRetiro(){
+    const nombre=String(retiroAlumno?.representante||'').trim();
+    return nombre && nombre!=='Representante no registrado' ? nombre : '';
+}
+function actualizarPersonaRetiro(){
+    const representante=representanteRetiro(), modo=$('retiro-persona-modo');
+    $('retiro-representante').value=representante || (retiroAlumno?'Representante no registrado':'');
+    modo.disabled=!retiroAlumno;
+    modo.options[1].disabled=!representante;
+    const otra=modo.value==='otra';
+    $('retiro-persona').readOnly=!otra;
+    $('retiro-persona').value=modo.value==='representante'?representante:'';
+    $('retiro-observaciones').required=otra;
+    $('retiro-observaciones-label').textContent=otra?'Justificación de la autorización (obligatoria)':'Observaciones (opcional)';
+}
+function actualizarMotivoRetiro(){
+    const otro=$('retiro-motivo').value==='Otro motivo';
+    $('retiro-otro-motivo-box').hidden=!otro;
+    $('retiro-otro-motivo').disabled=!otro;
+    $('retiro-otro-motivo').required=otro;
+    if(!otro)$('retiro-otro-motivo').value='';
+}
 function limpiarRetiros(){
     retiroTurno++; retiroBusqueda++; clearTimeout(retiroTimer);
     retiroAlumno=null; retiroOcupado=false;
-    $('retiro-form').reset(); $('retiro-search-results').replaceChildren();
+    $('retiro-form').reset(); actualizarPersonaRetiro(); actualizarMotivoRetiro(); $('retiro-search-results').replaceChildren();
     $('retiro-list').replaceChildren(); $('retiro-selected').textContent='';
     $('retiro-date').value=fechaHora().fecha; $('retiro-save').disabled=true;
     $('retiro-refresh').disabled=false; mensaje('retiro-message','');
@@ -4589,13 +4612,18 @@ async function cargarRetiros(){
             if(item.estado==='Autorizado'){
                 if($('retiro-date').value===fechaHora().fecha){
                     const f=nodo('form',null,'retiro-entrega');
-                    const campos=[['Persona que retira','text',200],['Últimos cuatro dígitos del documento','text',4],['Parentesco o relación','text',100]];
+                    const campos=[['Persona que retira','text',200],['Últimos cuatro dígitos del documento','text',4]];
                     const inputs=campos.map(([titulo,tipo,max])=>{
                         const label=nodo('label',titulo), input=nodo('input');
                         input.type=tipo;input.maxLength=max;input.required=true;
                         label.append(input);f.append(label);return input;
                     });
+                    inputs[0].value=item.persona_autorizada; inputs[0].readOnly=true;
                     inputs[1].inputMode='numeric'; inputs[1].pattern='[0-9]{4}';
+                    const parentesco=nodo('select');parentesco.required=true;
+                    parentesco.add(new Option('Seleccione el parentesco',''));
+                    for(const valor of parentescosRetiro)parentesco.add(new Option(valor,valor));
+                    const labelParentesco=nodo('label','Parentesco o relación');labelParentesco.append(parentesco);f.append(labelParentesco);
                     const check=nodo('input');check.type='checkbox';check.required=true;
                     const etiqueta=nodo('label',null,'checkbox-label');etiqueta.append(check,document.createTextNode(' Identidad y autorización verificadas físicamente.'));
                     const guardar=nodo('button','Confirmar entrega','btn-primary');guardar.type='submit';
@@ -4603,7 +4631,7 @@ async function cargarRetiros(){
                     f.onsubmit=async ev=>{
                         ev.preventDefault();
                         if(!retiroVigente(r)||t!==retiroTurno||retiroOcupado)return;
-                        await ejecutarRetiro('confirmar_retiro',{p_retiro_id:item.id,p_persona_retira:inputs[0].value.trim(),p_documento_ultimos_digitos:inputs[1].value.trim(),p_parentesco:inputs[2].value.trim(),p_identidad_verificada:check.checked},guardar,'Entrega registrada e incorporada al historial.');
+                        await ejecutarRetiro('confirmar_retiro',{p_retiro_id:item.id,p_persona_retira:inputs[0].value.trim(),p_documento_ultimos_digitos:inputs[1].value.trim(),p_parentesco:parentesco.value,p_identidad_verificada:check.checked},guardar,'Entrega registrada e incorporada al historial.');
                     };
                     card.append(f);
                 }
@@ -4630,7 +4658,7 @@ async function ejecutarRetiro(nombre,args,b,exito){
         if(!retiroVigente(r))return;
         if(nombre==='autorizar_retiro'){
             retiroBusqueda++;clearTimeout(retiroTimer);retiroAlumno=null;
-            $('retiro-form').reset();$('retiro-selected').textContent='';
+            $('retiro-form').reset();actualizarPersonaRetiro();actualizarMotivoRetiro();$('retiro-selected').textContent='';
             $('retiro-search-results').replaceChildren();
             $('retiro-date').value=fechaHora().fecha;
         }
@@ -4640,11 +4668,13 @@ async function ejecutarRetiro(nombre,args,b,exito){
     finally{if(r===revision){retiroOcupado=false;b.disabled=nombre==='autorizar_retiro'?!retiroAlumno:false;}}
 }
 function prepararRetiros(){
+    $('retiro-persona-modo').onchange=actualizarPersonaRetiro;
+    $('retiro-motivo').onchange=actualizarMotivoRetiro;
     $('retiro-refresh').onclick=cargarRetiros;
     $('retiro-date').onchange=cargarRetiros;
     $('retiro-search').oninput=()=>{
         clearTimeout(retiroTimer);const t=++retiroBusqueda,r=revision;
-        retiroAlumno=null;$('retiro-save').disabled=true;$('retiro-selected').textContent='';
+        retiroAlumno=null;$('retiro-persona-modo').value='';actualizarPersonaRetiro();$('retiro-observaciones').value='';$('retiro-save').disabled=true;$('retiro-selected').textContent='';
         const lista=$('retiro-search-results');lista.replaceChildren();
         const q=$('retiro-search').value.trim();
         if(perfil?.rol!=='inspeccion'||q.length<2)return;
@@ -4659,6 +4689,8 @@ function prepararRetiros(){
                         retiroAlumno=a;retiroBusqueda++;lista.replaceChildren();
                         $('retiro-search').value=a.apellidos_nombres;
                         $('retiro-selected').textContent=`${a.grado} · ${a.paralelo} · ${a.codigo_estudiante}`;
+                        $('retiro-persona-modo').value=representanteRetiro()?'representante':'';
+                        actualizarPersonaRetiro();
                         $('retiro-save').disabled=false;
                     });b.className='search-item';lista.append(b);
                 }
@@ -4668,7 +4700,14 @@ function prepararRetiros(){
     $('retiro-form').onsubmit=async ev=>{
         ev.preventDefault();
         if(perfil?.rol!=='inspeccion'||!retiroAlumno)return;
-        await ejecutarRetiro('autorizar_retiro',{p_matricula_id:retiroAlumno.matricula_id,p_motivo:$('retiro-motivo').value.trim(),p_persona_autorizada:$('retiro-persona').value.trim(),p_observaciones:$('retiro-observaciones').value.trim()||null},$('retiro-save'),'Retiro autorizado correctamente.');
+        const modo=$('retiro-persona-modo').value;
+        const persona=modo==='representante'?representanteRetiro():$('retiro-persona').value.trim();
+        const motivo=$('retiro-motivo').value==='Otro motivo'?$('retiro-otro-motivo').value.trim():$('retiro-motivo').value;
+        const obs=$('retiro-observaciones').value.trim();
+        if(!['representante','otra'].includes(modo)||!persona||!motivo||(modo==='otra'&&!obs)){
+            mensaje('retiro-message','Complete la persona autorizada, el motivo y la justificación cuando corresponda.','error');return;
+        }
+        await ejecutarRetiro('autorizar_retiro',{p_matricula_id:retiroAlumno.matricula_id,p_motivo:motivo,p_persona_autorizada:persona,p_observaciones:obs||null},$('retiro-save'),'Retiro autorizado correctamente.');
     };
 }
 

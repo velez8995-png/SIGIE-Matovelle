@@ -1664,7 +1664,7 @@
 
         
 <section id="page-retiros" class="page" hidden>
-    <div class="panel retiro-header"><h1>Retiros estudiantiles</h1><p>Inspección y Recepción · SIGIE v4.0</p></div>
+    <div class="panel retiro-header"><h1>Retiros estudiantiles</h1><p>Inspección y Recepción · SIGIE v4.1</p></div>
     <form id="retiro-form" class="panel" hidden>
         <h2>Autorizar retiro</h2>
         <label for="retiro-search">Buscar estudiante</label>
@@ -1672,10 +1672,19 @@
         <div id="retiro-search-results" class="search-results"></div>
         <p id="retiro-selected" aria-live="polite"></p>
         <label for="retiro-motivo">Motivo del retiro</label>
-        <input id="retiro-motivo" required maxlength="500">
-        <label for="retiro-persona">Persona autorizada para retirar</label>
-        <input id="retiro-persona" required maxlength="200">
-        <label for="retiro-observaciones">Observaciones (opcional)</label>
+        <select id="retiro-motivo" required>
+            <option value="">Seleccione un motivo</option>
+            <option>Cita médica</option><option>Malestar del estudiante</option>
+            <option>Calamidad doméstica</option><option>Motivo familiar</option><option>Otro motivo</option>
+        </select>
+        <div id="retiro-otro-motivo-box" hidden><label for="retiro-otro-motivo">Especifique el motivo</label><input id="retiro-otro-motivo" maxlength="500" disabled></div>
+        <label for="retiro-representante">Representante legal registrado</label>
+        <input id="retiro-representante" readonly>
+        <label for="retiro-persona-modo">Persona autorizada para retirar</label>
+        <select id="retiro-persona-modo" required disabled><option value="">Seleccione una opción</option><option value="representante">Representante registrado</option><option value="otra">Otra persona autorizada</option></select>
+        <label for="retiro-persona">Apellidos y nombres de la persona autorizada</label>
+        <input id="retiro-persona" required maxlength="200" readonly>
+        <label for="retiro-observaciones" id="retiro-observaciones-label">Observaciones (opcional)</label>
         <textarea id="retiro-observaciones" maxlength="2000" rows="2"></textarea>
         <button id="retiro-save" class="btn-primary" type="submit" disabled>Autorizar retiro</button>
     </form>
@@ -1722,7 +1731,7 @@
 <script defer src="exceljs.min.js"></script>
 
 
-<script defer src="app.js?v=4.0"></script>
+<script defer src="app.js?v=4.1"></script>
 
 
 </body>
