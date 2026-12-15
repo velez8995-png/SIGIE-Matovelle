@@ -52,7 +52,7 @@ function restablecerAsistenciaRegistro(){
     actualizarAsistenciaRegistro();
 }
 
-function reiniciarRegistro(){busquedaRevision++;$('incidence-form').reset();limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');mensaje('incidence-message','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();}
+function reiniciarRegistro(){ $('sigie-wa-ultimo')?.remove(); busquedaRevision++;$('incidence-form').reset();limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');mensaje('incidence-message','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();}
 
 function seleccionar(s) {
 
@@ -228,7 +228,7 @@ function instalarBuscador(inputId, resultId, esHistorial) {
 }
 async function catalogos(){const r=await Promise.all([db.from('asignaturas').select('id,nombre').order('nombre'),db.from('categorias_incidencias').select('id,nombre').order('nombre'),db.from('tipos_incidencias').select('id,nombre,categoria_id').order('nombre')]);[materias,categorias,tipos]=r.map(comprobar);llenarSelect('subject',materias,'Seleccione una asignatura');llenarSelect('category',categorias,'Seleccione una categoría');}
 
-function limpiarPantalla(){limpiarRetiros();limpiarEstadisticas(true);limpiarCatalogosInforme();
+function limpiarPantalla(){ $('sigie-wa-dialog')?.remove(); $('sigie-wa-ultimo')?.remove(); limpiarRetiros();limpiarEstadisticas(true);limpiarCatalogosInforme();
 
 // SIGIE V3.7 - LIMPIEZA DEL PANEL ADMINISTRATIVO
 limpiarResumenAdmin();
@@ -1114,7 +1114,7 @@ const rs = comprobar(
  const t=$('incidences-table');t.replaceChildren();
  for(const r of rs.slice(0,100)){
  const tr=nodo('tr');for(const v of [r.codigo,fechaVisible(r.fecha_incidencia),r.estudiante,`${r.grado} · ${r.paralelo}`,r.tutor,r.usuario_reporta,r.asignatura,r.categoria,r.tipo_incidencia,r.estado])tr.append(nodo('td',v));
- const td=nodo('td');td.append(boton('Ver',()=>{if(!perfil)return;const caso={...r,id:r.incidencia_id};if(rolesSeguimiento.includes(perfil.rol))abrirCaso(caso);else{const old=tr.nextElementSibling;if(old?.dataset.detail==='yes'){old.remove();return;}const row=nodo('tr');row.dataset.detail='yes';const cell=nodo('td');cell.colSpan=11;cell.append(tarjeta(caso));row.append(cell);tr.after(row);}}));tr.append(td);t.append(tr);
+ const td=nodo('td');td.append(boton('Ver',()=>{if(!perfil)return;const caso={...r,id:r.incidencia_id};if(rolesSeguimiento.includes(perfil.rol))abrirCaso(caso);else{const old=tr.nextElementSibling;if(old?.dataset.detail==='yes'){old.remove();return;}const row=nodo('tr');row.dataset.detail='yes';const cell=nodo('td');cell.colSpan=11;cell.append(tarjeta(caso));row.append(cell);tr.after(row);}}));if(perfil?.rol==='inspeccion' && r.incidencia_id)td.append(botonWhatsApp(r.incidencia_id,false));tr.append(td);t.append(tr);
  }
  if(!rs.length){const tr=nodo('tr'),td=nodo('td','No hay coincidencias autorizadas.');td.colSpan=11;tr.append(td);t.append(tr);}
  const nav=$('query-navigation');nav.children[0].disabled=offset===0;nav.children[1].textContent=rs.length?`  Registros ${offset+1}–${offset+Math.min(rs.length,100)}  `:'  Sin registros  ';nav.children[2].disabled=rs.length<=100;
@@ -1147,7 +1147,7 @@ if(cargar&&p==='estadisticas')
 await cargarEstadisticas();if(cargar&&p==='informes')await cargarCatalogosInforme();
 ;if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
 function ocupar(b,fn){return async ev=>{ev?.preventDefault();if(b.disabled)return;b.disabled=true;const turno=revision;try{await fn();}finally{if(turno===revision)b.disabled=false;}};}
-async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia',{p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success');}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
+async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia',{p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success'); if(perfil?.rol==='inspeccion' && r[0].incidencia_id){const wa=botonWhatsApp(r[0].incidencia_id,false);wa.id='sigie-wa-ultimo';$('incidence-message').after(wa);}}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
 
 // SIGIE V2.3 - Estadisticas institucionales
 const rolesEstadisticas=['inspeccion','autoridad'];
@@ -5567,6 +5567,7 @@ if (inspeccion && item.estado === 'Cancelado') {
 }
 
             if(item.estado==='Entregado')card.append(nodo('p',`Salida: ${fechaRetiro(item.fecha_salida)} · ${item.entregado_por}`),nodo('p',`Retiró: ${item.persona_retira} · ${item.parentesco}`));
+            if(item.estado==='Entregado' && (inspeccion || fechaRetiroDia(item.fecha_salida)===fechaHora().fecha))card.append(botonWhatsApp(item.id,true));
             if(item.estado==='Autorizado'){
                 if(fechaRetiroDia(item.fecha_autorizacion)===fechaHora().fecha){
                     const f=nodo('form',null,'retiro-entrega');
@@ -5626,6 +5627,68 @@ async function ejecutarRetiro(nombre,args,b,exito){
     }catch(e){if(retiroVigente(r))mensaje('retiro-message',errorRetiro(e),'error');}
     finally{if(r===revision){retiroOcupado=false;b.disabled=nombre==='autorizar_retiro'?!retiroAlumno:false;}}
 }
+// SIGIE v4.5 - Notificaciones manuales, con vista previa y control de sesión.
+function botonWhatsApp(id, retiro){
+    const sesion=revision, usuario=perfil?.id;
+    const b=boton('Notificar por WhatsApp',()=>{
+        if(revision!==sesion || perfil?.id!==usuario)return;
+        abrirNotificacionWhatsApp(id,retiro);
+    });
+    b.style.background='#218653'; b.style.color='#fff'; b.style.margin='8px 4px';
+    return b;
+}
+async function abrirNotificacionWhatsApp(id,retiro){
+    if(!id || !perfil || !(perfil.rol==='inspeccion' || (retiro && perfil.rol==='recepcion')))return;
+    $('sigie-wa-dialog')?.remove();
+    const sesion=revision, usuario=perfil.id;
+    const d=nodo('dialog');d.id='sigie-wa-dialog';
+    d.style.cssText='width:min(540px,92vw);max-height:85vh;overflow:auto;padding:24px;border:1px solid #cbd5e1;border-radius:12px;color:#1e344e;background:white;';
+    const vigente=()=>d.isConnected && d.open && revision===sesion && perfil?.id===usuario;
+    const estado=nodo('p','Preparando notificación...');estado.setAttribute('role','status');
+    const contenido=nodo('div');
+    const cerrar=boton('Cerrar',()=>d.close());
+    d.append(nodo('h2','Notificación por WhatsApp'),estado,contenido,cerrar);
+    d.addEventListener('close',()=>d.remove());document.body.append(d);d.showModal();
+    const preparar=()=>db.rpc(retiro?'preparar_whatsapp_retiro':'preparar_notificacion_whatsapp',retiro?{p_retiro_id:id}:{p_incidencia_id:id});
+    const errorWA=e=>e?.code==='P0001'?String(e.message||'No se pudo preparar la notificación.'):errorTexto();
+    try{
+        const datos=comprobar(await preparar());if(!vigente())return;
+        if(!datos?.id || !/^5939[0-9]{8}$/.test(datos.telefono)||typeof datos.mensaje!=='string')throw Error('Respuesta inválida');
+        estado.textContent='Estado: '+datos.estado;
+        const vista=nodo('pre',datos.mensaje);vista.style.cssText='white-space:pre-wrap;overflow-wrap:anywhere;background:#f1f5f9;padding:14px;font:inherit;';
+        contenido.append(nodo('p','Representante: '+datos.representante),nodo('p','Teléfono: +'+datos.telefono),vista);
+        if(datos.estado==='Enviado manualmente'){
+            contenido.append(nodo('p','Envío ya registrado: '+fechaRetiro(datos.fecha_envio)));return;
+        }
+        if(datos.estado!=='Preparado')return;
+        const aviso=nodo('p','Verifique el destinatario y el contenido. Abrir WhatsApp no confirma el envío.');
+        const abrir=boton('Abrir WhatsApp',async()=>{
+            if(!vigente()||abrir.disabled)return;
+            // Abrir una pestaña desde el gesto del usuario; no transmitir datos hasta revalidar.
+            const w=window.open('about:blank','_blank');
+            if(!w){aviso.textContent='Permita ventanas emergentes e inténtelo nuevamente.';return;}
+            w.opener=null; abrir.disabled=true;
+            try{
+                const actual=comprobar(await preparar());
+                if(!vigente()||actual?.id!==datos.id||actual.estado!=='Preparado'||actual.telefono!==datos.telefono||actual.mensaje!==datos.mensaje){w.close();if(vigente())aviso.textContent='La notificación cambió. Cierre y vuelva a consultar.';return;}
+                w.location.href='https://wa.me/'+datos.telefono+'?text='+encodeURIComponent(datos.mensaje);
+                confirmar.disabled=false;aviso.textContent='Envíe el mensaje en WhatsApp y regrese para confirmar el envío realizado.';
+            }catch(e){w.close();if(vigente()){aviso.textContent=errorWA(e);abrir.disabled=false;}}
+        });
+        const confirmar=boton('Confirmar envío manual',async()=>{
+            if(!vigente()||confirmar.disabled||!window.confirm('¿Confirma que ya presionó Enviar en WhatsApp al representante correcto?'))return;
+            confirmar.disabled=true;
+            try{
+                const actual=comprobar(await preparar());if(!vigente())return;
+                if(actual?.id!==datos.id||actual.estado!=='Preparado'||actual.telefono!==datos.telefono||actual.mensaje!==datos.mensaje)throw Error('Notificación modificada');
+                const resultado=comprobar(await db.rpc('confirmar_envio_whatsapp',{p_notificacion_id:datos.id}));
+                if(!vigente())return;
+                estado.textContent='Estado: '+resultado.estado; aviso.textContent='Envío registrado manualmente. No acredita entrega ni lectura.';abrir.remove();confirmar.remove();
+            }catch(e){if(vigente()){aviso.textContent=errorWA(e)+' Cierre y consulte el estado antes de intentar nuevamente.';}}
+        });
+        confirmar.disabled=true;contenido.append(aviso,abrir,confirmar);
+    }catch(e){if(vigente())estado.textContent=errorWA(e);}
+}
 function prepararRetiros(){
     $('retiro-persona-modo').onchange=actualizarPersonaRetiro;
     $('retiro-motivo').onchange=actualizarMotivoRetiro;
@@ -5667,7 +5730,7 @@ window.sigieRetiroIntervalo = setInterval(async () => {
     const botonActualizar = $('retiro-refresh');
 
     if (!paginaRetiros || paginaRetiros.hidden) return;
-    if (document.hidden || retiroOcupado) return;
+    if (document.hidden || retiroOcupado || $('sigie-wa-dialog')?.open) return;
     if (!listaRetiros || !botonActualizar) return;
     if (botonActualizar.disabled) return;
 
