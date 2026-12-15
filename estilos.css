@@ -2222,3 +2222,8 @@ tbody tr:hover {
 }
 
 /* FIN PANEL DE ADMINISTRACION SIGIE V3.7 */
+
+/* SIGIE v4.6 */
+#mis-message,#wa-message{margin-top:12px;}
+#docente-reporta:required{border-left:3px solid var(--vino);}
+#wa-lista .incidence-card,#mis-lista .incidence-card{overflow-wrap:anywhere;}

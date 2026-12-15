@@ -9,7 +9,7 @@
     <title>SIGIE | Somos Matovelle</title>
 
     
-<link rel="stylesheet" href="estilos.css?v=3.7.1">
+<link rel="stylesheet" href="estilos.css?v=4.6">
 
 
 
@@ -218,6 +218,8 @@
                 Generar informes
             </button>
 
+            <button data-page="mis-registros" hidden>Mis registros</button>
+            <button data-page="notificaciones" hidden>Historial de notificaciones</button>
             <button data-page="retiros" hidden>Retiros estudiantiles</button>
             <button data-page="administracion">
                 Administración
@@ -509,7 +511,7 @@
                             <div class="full-width">
 
                                 <label for="reporting-teacher">
-                                    Usuario que registra
+                                    Funcionario que registra
                                 </label>
 
                                 <input
@@ -519,6 +521,11 @@
 
                             </div>
 
+                            <div class="full-width">
+                                <label for="docente-reporta">Docente que reporta (hoja física)</label>
+                                <select id="docente-reporta"><option value="">Seleccione el docente que reporta</option></select>
+                                <small>El funcionario que registra se identifica automáticamente.</small>
+                            </div>
                             <div>
 
                                 <label for="subject">
@@ -820,7 +827,7 @@
                 hidden
             >
 
-                <h1>Seguimiento de casos</h1>
+                <h1 id="tracking-title">Seguimiento de casos</h1>
 
                 <div id="tracking-list"></div>
 
@@ -1018,7 +1025,7 @@
         </div>
 
         <div>
-            <label for="stats-docente">Usuario que reporta</label>
+            <label for="stats-docente">Funcionario que registra</label>
             <select id="stats-docente">
                 <option value="">Todos los usuarios</option>
             </select>
@@ -1130,7 +1137,7 @@
 </div>
 
 <div class="panel">
-    <h2>Incidencias por usuario que reporta</h2>
+    <h2>Incidencias por funcionario que registra</h2>
     <div id="stats-docente-chart"></div>
 </div>
 
@@ -1207,7 +1214,7 @@
                 </option>
 
                 <option value="docente">
-                    Informe por docente
+                    Informe por funcionario que registra
                 </option>
 
                 <option value="diario">
@@ -1301,7 +1308,7 @@
 
         <div>
             <label for="report-docente">
-                Usuario que reporta
+                Funcionario que registra
             </label>
 
       
@@ -1493,7 +1500,7 @@
     <div class="admin-header">
         <div>
             <span class="admin-version">
-                SIGIE-Matovelle v3.7
+                SIGIE-Matovelle v4.6
             </span>
 
             <h1>Administración institucional</h1>
@@ -1664,7 +1671,7 @@
 
         
 <section id="page-retiros" class="page" hidden>
-    <div class="panel retiro-header"><h1>Retiros estudiantiles</h1><p>Inspección y Recepción · SIGIE v4.5</p></div>
+    <div class="panel retiro-header"><h1>Retiros estudiantiles</h1><p id="retiro-subtitle">SIGIE v4.6</p></div>
     <form id="retiro-form" class="panel" hidden>
         <h2>Autorizar retiro</h2>
         <label for="retiro-search">Buscar estudiante</label>
@@ -1698,6 +1705,14 @@
     </div>
 </section>
 
+<section id="page-mis-registros" class="page" hidden>
+<h1>Mis registros</h1><p>Incidencias registradas por su cuenta.</p>
+<div class="panel"><div class="form-grid"><div><label for="mis-desde">Desde</label><input id="mis-desde" type="date"></div><div><label for="mis-hasta">Hasta</label><input id="mis-hasta" type="date"></div></div><button id="mis-consultar" type="button" class="btn-primary">Consultar</button><p id="mis-message" role="status"></p></div><div id="mis-lista"></div>
+</section>
+<section id="page-notificaciones" class="page" hidden>
+<h1>Historial de notificaciones</h1><p>Consulta según su perfil. Fechas de preparación de mensajes.</p>
+<div class="panel"><div class="form-grid"><div><label for="wa-desde">Desde</label><input id="wa-desde" type="date"></div><div><label for="wa-hasta">Hasta</label><input id="wa-hasta" type="date"></div><div><label for="wa-tipo">Tipo</label><select id="wa-tipo"><option value="">Todos</option><option>Incidencia</option><option>Retiro</option></select></div><div><label for="wa-estado">Estado</label><select id="wa-estado"><option value="">Todos</option><option>Pendiente</option><option>Preparado</option><option>Enviado manualmente</option></select></div></div><button id="wa-consultar" type="button" class="btn-primary">Consultar notificaciones</button><p id="wa-message" role="status"></p></div><div id="wa-resumen" class="dashboard-cards"></div><div id="wa-lista"></div>
+</section>
 </main>
 
     </div>
@@ -1731,7 +1746,7 @@
 <script defer src="exceljs.min.js"></script>
 
 
-<script defer src="app.js?v=4.5"></script>
+<script defer src="app.js?v=4.6"></script>
 
 
 </body>

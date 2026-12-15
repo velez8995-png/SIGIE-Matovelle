@@ -1,10 +1,12 @@
 'use strict';
-// SIGIE Matovelle v4.4 - piloto con datos ficticios. Consulta de retiros por periodo.
+// SIGIE Matovelle v4.6 - piloto: perfiles y responsabilidades.
 const $ = id => document.getElementById(id);
 let perfil = null, tipos = [], categorias = [], materias = [], seleccionado = null;
 let revision = 0, busquedaRevision = 0, historialRevision = 0;
-const rolesRegistro = ['inspeccion','docente','tutor'];
-const rolesSeguimiento = ['inspeccion','tutor'];
+const rolesRegistro = ['inspeccion','registrador'];
+const rolesSeguimiento = ['inspeccion'];
+const menusPiloto={administrador:['administracion'],registrador:['registro','mis-registros','notificaciones'],inspeccion:['dashboard','registro','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones'],recepcion:['retiros','notificaciones'],autoridad:['dashboard','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones']};
+const accesoPeriodoRetiros=()=>['inspeccion','autoridad'].includes(perfil?.rol);
 const estados = ['Pendiente','En revision','En seguimiento','Cerrado'];
 function mensaje(id, texto, clase='info') { const e=$(id); e.textContent=texto; e.className=texto?'message-'+clase:''; }
 function nodo(tag,text,clase) {const e=document.createElement(tag); if(text!=null)e.textContent=text; if(clase)e.className=clase; return e;}
@@ -228,7 +230,7 @@ function instalarBuscador(inputId, resultId, esHistorial) {
 }
 async function catalogos(){const r=await Promise.all([db.from('asignaturas').select('id,nombre').order('nombre'),db.from('categorias_incidencias').select('id,nombre').order('nombre'),db.from('tipos_incidencias').select('id,nombre,categoria_id').order('nombre')]);[materias,categorias,tipos]=r.map(comprobar);llenarSelect('subject',materias,'Seleccione una asignatura');llenarSelect('category',categorias,'Seleccione una categoría');}
 
-function limpiarPantalla(){ $('sigie-wa-dialog')?.remove(); $('sigie-wa-ultimo')?.remove(); limpiarRetiros();limpiarEstadisticas(true);limpiarCatalogosInforme();
+function limpiarPantalla(){ limpiarPiloto46(); $('sigie-wa-dialog')?.remove(); $('sigie-wa-ultimo')?.remove(); limpiarRetiros();limpiarEstadisticas(true);limpiarCatalogosInforme();
 
 // SIGIE V3.7 - LIMPIEZA DEL PANEL ADMINISTRATIVO
 limpiarResumenAdmin();
@@ -266,7 +268,27 @@ consultaUsuarioId = null;
 $('filter-teacher-results')?.replaceChildren();
 
 consultaTurno++;consultaOffset=0;for(const id of ['filter-search','filter-grade','filter-parallel','filter-teacher','filter-category','filter-status','filter-start','filter-end'])if($(id))$(id).value='';revision++;busquedaRevision++;historialRevision++;perfil=null;seleccionado=null;tipos=[];categorias=[];materias=[];$('app-screen').hidden=true;$('login-screen').hidden=false;$('login-form').reset();$('password').type='password';$('toggle-password').textContent='Mostrar';for(const id of ['recent-incidences','incidences-table','history-results','student-history','tracking-list','student-results','category-chart','status-chart','course-chart','report-content'])$(id).replaceChildren();for(const id of ['total-incidencias','total-pendientes','total-revision','total-seguimiento','total-cerrados'])$(id).textContent='—';for(const id of ['user-name','user-role'])$(id).textContent='';$('tracking-form').reset();$('tracking-incidence-id').value='';$('status-observation').value='';$('tracking-form-container').hidden=true; $('history-search').value='';$('filter-search').value='';$('filter-status').value='';$('filter-start').value='';$('filter-end').value='';reiniciarRegistro();mensaje('tracking-message','');}
-async function iniciar(session){const turno=++revision;if(!session){limpiarPantalla();return;}const p=comprobar(await db.from('usuarios').select('id,apellidos_nombres,rol,activo').eq('id',session.user.id).eq('activo',true).maybeSingle());if(turno!==revision)return;if(!p||!['inspeccion','docente','tutor','autoridad','administrador','recepcion'].includes(p.rol))throw Error('Perfil no autorizado');perfil=p;if(p.rol!=='recepcion')await catalogos();if(turno!==revision)return;$('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;$('login-screen').hidden=true;$('app-screen').hidden=false;for(const b of document.querySelectorAll('[data-page]')){const page=b.dataset.page;b.hidden=page==='retiros'?!['inspeccion','recepcion'].includes(p.rol):p.rol==='recepcion'?true:page==='registro'?!rolesRegistro.includes(p.rol):page==='seguimiento'?!rolesSeguimiento.includes(p.rol):page==='administracion'?p.rol!=='administrador':p.rol==='administrador'||((page==='informes'&&!rolesEstadisticas.includes(p.rol))||(page==='estadisticas'&&!rolesEstadisticas.includes(p.rol)));}reiniciarRegistro();await pagina(p.rol==='recepcion'?'retiros':p.rol==='administrador'?'administracion':'dashboard');}
+async function iniciar(session){
+ const turno=++revision;if(!session){limpiarPantalla();return;}
+ const p=comprobar(await db.from('usuarios').select('id,apellidos_nombres,rol,activo').eq('id',session.user.id).eq('activo',true).maybeSingle());
+ if(turno!==revision)return;
+ if(!p||!Object.hasOwn(menusPiloto,p.rol))throw Error('Perfil no autorizado');
+ perfil=p;
+ if(['inspeccion','registrador','autoridad'].includes(p.rol))await catalogos();
+ if(turno!==revision)return;
+ if(rolesRegistro.includes(p.rol)){
+  const docentes=comprobar(await db.rpc('obtener_docentes_registro'));
+  if(turno!==revision)return;
+  llenarSelect('docente-reporta',docentes,'Seleccione el docente que reporta');
+ }
+ $('docente-reporta').required=p.rol==='registrador';
+ $('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;
+ for(const b of document.querySelectorAll('[data-page]'))b.hidden=!menusPiloto[p.rol].includes(b.dataset.page);
+ $('tracking-title').textContent=p.rol==='autoridad'?'Consulta de seguimientos':'Seguimiento de casos';
+ $('retiro-subtitle').textContent=p.rol==='autoridad'?'Autoridad · Solo consulta · SIGIE v4.6':'SIGIE v4.6 · '+p.rol;
+ $('login-screen').hidden=true;$('app-screen').hidden=false;
+ reiniciarRegistro();await pagina(menusPiloto[p.rol][0]);
+}
 // RLS limita las filas. Las tablas de estudiantes no tienen acceso directo.
 async function registros(filtros={}){let q=db.from('incidencias').select('id,codigo,matricula_id,fecha_incidencia,hora_incidencia,descripcion,accion_inmediata,estado,tipo_incidencia_id,asignatura_id').order('fecha_registro',{ascending:false}).order('id',{ascending:false}).limit(100);if(filtros.estado)q=q.eq('estado',filtros.estado);if(filtros.desde)q=q.gte('fecha_incidencia',filtros.desde);if(filtros.hasta)q=q.lte('fecha_incidencia',filtros.hasta);if(filtros.matricula)q=q.eq('matricula_id',filtros.matricula);if(filtros.codigo)q=q.ilike('codigo',`%${filtros.codigo.replace(/[%_]/g,'')}%`);return comprobar(await q);}
 function tipoNombre(r){return r.tipo_incidencia||tipos.find(t=>t.id===r.tipo_incidencia_id)?.nombre||'Tipo no disponible';}
@@ -318,7 +340,7 @@ for (const [id, titulo, opcion] of [
 
 const usuarioDiv = nodo('div', null, 'search-container');
 
-const usuarioLabel = nodo('label', 'Usuario que reporta');
+const usuarioLabel = nodo('label', 'Funcionario que registra');
 
 const usuarioInput = nodo('input');
 
@@ -520,7 +542,7 @@ $('search-incidences').after(limpiarConsulta);
 
  const div=nodo('div'), l=nodo('label','Categoría'), sel=nodo('select');l.htmlFor='filter-category';sel.id='filter-category';div.append(l,sel);grid.append(div);
  const nav=nodo('div');nav.id='query-navigation';nav.append(boton('Anterior',()=>{consultaOffset=Math.max(0,consultaOffset-100);consultas(false).catch(errorConsulta);}),nodo('span',''),boton('Siguiente',()=>{consultaOffset+=100;consultas(false).catch(errorConsulta);}));panel.after(nav);
- const th=document.querySelector('#page-consultas thead tr');th.replaceChildren(...['Código','Fecha','Estudiante','Curso','Tutor','Reportado por','Asignatura','Categoría','Incidencia','Estado','Acciones'].map(x=>nodo('th',x)));
+ const th=document.querySelector('#page-consultas thead tr');th.replaceChildren(...['Código','Fecha','Estudiante','Curso','Tutor','Funcionario / docente reportante','Asignatura','Categoría','Incidencia','Estado','Acciones'].map(x=>nodo('th',x)));
 }
 
 // ============================================
@@ -1111,18 +1133,20 @@ const rs = comprobar(
 
 // FIN DE CONSULTA CON IDENTIFICADORES UUID
  if(turno!==revision||solicitud!==consultaTurno)return;
+ const autores=await autoresIncidencias46(rs.slice(0,100).map(x=>x.incidencia_id));
+ if(turno!==revision||solicitud!==consultaTurno)return;
  const t=$('incidences-table');t.replaceChildren();
  for(const r of rs.slice(0,100)){
- const tr=nodo('tr');for(const v of [r.codigo,fechaVisible(r.fecha_incidencia),r.estudiante,`${r.grado} · ${r.paralelo}`,r.tutor,r.usuario_reporta,r.asignatura,r.categoria,r.tipo_incidencia,r.estado])tr.append(nodo('td',v));
- const td=nodo('td');td.append(boton('Ver',()=>{if(!perfil)return;const caso={...r,id:r.incidencia_id};if(rolesSeguimiento.includes(perfil.rol))abrirCaso(caso);else{const old=tr.nextElementSibling;if(old?.dataset.detail==='yes'){old.remove();return;}const row=nodo('tr');row.dataset.detail='yes';const cell=nodo('td');cell.colSpan=11;cell.append(tarjeta(caso));row.append(cell);tr.after(row);}}));if(perfil?.rol==='inspeccion' && r.incidencia_id)td.append(botonWhatsApp(r.incidencia_id,false));tr.append(td);t.append(tr);
+ const tr=nodo('tr');for(const v of [r.codigo,fechaVisible(r.fecha_incidencia),r.estudiante,`${r.grado} · ${r.paralelo}`,r.tutor,`${r.usuario_reporta||'—'} · Docente: ${autores.get(r.incidencia_id)?.docente_reporta||'No registrado'}`,r.asignatura,r.categoria,r.tipo_incidencia,r.estado])tr.append(nodo('td',v));
+ const td=nodo('td');td.append(boton('Ver',()=>{if(!perfil)return;const caso={...r,id:r.incidencia_id};if(rolesSeguimiento.includes(perfil.rol)||perfil.rol==='autoridad')abrirCaso(caso);else{const old=tr.nextElementSibling;if(old?.dataset.detail==='yes'){old.remove();return;}const row=nodo('tr');row.dataset.detail='yes';const cell=nodo('td');cell.colSpan=11;cell.append(tarjeta(caso));row.append(cell);tr.after(row);}}));if(perfil?.rol==='inspeccion' && r.incidencia_id)td.append(botonWhatsApp(r.incidencia_id,false));tr.append(td);t.append(tr);
  }
  if(!rs.length){const tr=nodo('tr'),td=nodo('td','No hay coincidencias autorizadas.');td.colSpan=11;tr.append(td);t.append(tr);}
  const nav=$('query-navigation');nav.children[0].disabled=offset===0;nav.children[1].textContent=rs.length?`  Registros ${offset+1}–${offset+Math.min(rs.length,100)}  `:'  Sin registros  ';nav.children[2].disabled=rs.length<=100;
 }
 async function mostrarHistorial(s){const turno=revision, h=historialRevision;const rs=await registros({matricula:s.matricula_id});if(turno!==revision||h!==historialRevision)return;$('student-history').replaceChildren(nodo('h2',s.apellidos_nombres),nodo('p',`${s.grado} · ${s.paralelo}`),...rs.map(tarjeta));if(!rs.length)$('student-history').append(nodo('p','Sin incidencias visibles para su perfil.'));}
 async function listaSeguimiento(){const turno=revision;const rs=await registros();if(turno!==revision)return;$('tracking-list').replaceChildren();for(const r of rs){const c=tarjeta(r);c.append(boton('Ver caso',()=>abrirCaso(r)));$('tracking-list').append(c);}}
-async function abrirCaso(r){try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
-async function pagina(p,cargar=true){if(!perfil)return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='dashboard')await panel();if(cargar&&p==='retiros')await cargarRetiros();
+async function abrirCaso(r){if(!['inspeccion','autoridad'].includes(perfil?.rol))return;try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=perfil.rol!=='inspeccion'||r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
+async function pagina(p,cargar=true){if(!perfil||!menusPiloto[perfil.rol]?.includes(p))return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='mis-registros')await cargarMisRegistros();if(cargar&&p==='notificaciones')await cargarNotificaciones46();if(cargar&&p==='dashboard')await panel();if(cargar&&p==='retiros')await cargarRetiros();
  
 if(cargar && p === 'administracion'){
     await cargarResumenAdmin();
@@ -1147,7 +1171,7 @@ if(cargar&&p==='estadisticas')
 await cargarEstadisticas();if(cargar&&p==='informes')await cargarCatalogosInforme();
 ;if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
 function ocupar(b,fn){return async ev=>{ev?.preventDefault();if(b.disabled)return;b.disabled=true;const turno=revision;try{await fn();}finally{if(turno===revision)b.disabled=false;}};}
-async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia',{p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success'); if(perfil?.rol==='inspeccion' && r[0].incidencia_id){const wa=botonWhatsApp(r[0].incidencia_id,false);wa.id='sigie-wa-ultimo';$('incidence-message').after(wa);}}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
+async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!rolesRegistro.includes(perfil?.rol)||!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia_piloto',{p_docente_reporta_id:$('docente-reporta').value||null,p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success'); if(rolesRegistro.includes(perfil?.rol) && r[0].incidencia_id){const wa=botonWhatsApp(r[0].incidencia_id,false);wa.id='sigie-wa-ultimo';$('incidence-message').after(wa);}}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
 
 // SIGIE V2.3 - Estadisticas institucionales
 const rolesEstadisticas=['inspeccion','autoridad'];
@@ -2085,7 +2109,7 @@ function obtenerFiltrosInforme() {
     if (tipo === 'docente' && !docente) {
 
         throw new Error(
-            'Ingrese el nombre del usuario que reporta.'
+            'Ingrese el nombre del funcionario que registra.'
         );
 
     }
@@ -2288,6 +2312,13 @@ await db.rpc(
 
         }
 
+        // Los informes mantienen su filtro historico por funcionario y muestran ambos responsables.
+        for(let i=0;i<resultado.registros.length;i+=100){
+            const lote=resultado.registros.slice(i,i+100);
+            const autores=await autoresIncidencias46(lote.map(r=>r.incidencia_id).filter(Boolean));
+            if(!vigente())return;
+            for(const r of lote)r.docente_reporta=autores.get(r.incidencia_id)?.docente_reporta||'No registrado';
+        }
         reporteActual = {
 
             datos: resultado,
@@ -2452,7 +2483,7 @@ function renderizarInforme() {
 
         individual: 'Informe individual estudiantil',
         curso: 'Informe por grado y paralelo',
-        docente: 'Informe por docente',
+        docente: 'Informe por funcionario que registra',
         diario: 'Informe diario de incidencias',
         semanal: 'Informe semanal de incidencias',
         mensual: 'Informe mensual de incidencias',
@@ -2598,7 +2629,7 @@ encabezado.append(logo);
 
         campoDocumento(
             informacion,
-            'Usuario que reporta',
+            'Funcionario que registra',
             filtros.docente || 'Todos'
         );
 
@@ -2779,9 +2810,10 @@ if (filtros.tipo === 'individual') {
 
         campoDocumento(
             tarjeta,
-            'Reportado por',
+            'Registrado por',
             r.usuario_reporta
         );
+        campoDocumento(tarjeta,'Docente que reporta',r.docente_reporta);
 
         campoDocumento(
             tarjeta,
@@ -3602,7 +3634,7 @@ if (
 
         ['Paralelo', filtros.paralelo || 'Todos'],
 
-        ['Usuario que reporta', filtros.docente || 'Todos'],
+        ['Funcionario que registra', filtros.docente || 'Todos'],
 
         ['Estado', filtros.estado || 'Todos']
 
@@ -3659,7 +3691,8 @@ if (
             'Estudiante',
             'Curso',
             'Asignatura',
-            'Reportado por',
+            'Registrado por',
+            'Docente que reporta',
             'Categoría',
             'Tipo de incidencia',
             'Estado',
@@ -3676,7 +3709,8 @@ if (
             'Estudiante',
             'Curso',
             'Asignatura',
-            'Reportado por',
+            'Registrado por',
+            'Docente que reporta',
             'Categoría',
             'Tipo de incidencia',
             'Estado',
@@ -3706,7 +3740,7 @@ if (
         agregarHoja(
             'Incidencias',
             filasIncidencias,
-            [25, 18, 38, 25, 25, 30, 30, 30,
+            [25, 18, 38, 25, 25, 30, 30, 30, 30,
              20, 70, 70, 28, 30]
         );
 
@@ -3795,7 +3829,7 @@ if (
             'Estado',
             'Curso',
             'Asignatura',
-            'Reportado por'
+            'Registrado por'
 
         ];
 
@@ -4545,7 +4579,7 @@ function prepararAdministracion(){
 
 // SIGIE V4.0 - RETIROS (sin fotografias)
 let retiroTurno=0, retiroBusqueda=0, retiroAlumno=null, retiroTimer=null, retiroOcupado=false;
-function accesoRetiros(){return ['inspeccion','recepcion'].includes(perfil?.rol);}
+function accesoRetiros(){return ['inspeccion','recepcion','autoridad'].includes(perfil?.rol);}
 function retiroVigente(r){return r===revision && accesoRetiros() && !$('page-retiros').hidden;}
 const parentescosRetiro = ['Madre','Padre','Hermano/a','Abuelo/a','Tío/a','Primo/a','Representante legal','Apoderado/a','Otro'];
 function representanteRetiro(){
@@ -4702,7 +4736,7 @@ function prepararInformesRetiros(datos) {
     $('retiro-reportes')?.remove();
 
     // Acceso exclusivo de Inspeccion.
-    if (perfil?.rol !== 'inspeccion') return;
+    if (!accesoPeriodoRetiros()) return;
 
     const revisionInforme = revision;
     const usuarioInforme = perfil.id;
@@ -4715,7 +4749,7 @@ function prepararInformesRetiros(datos) {
     const responsable = perfil.apellidos_nombres;
 
     function informeVigente() {
-        return perfil?.rol === 'inspeccion'
+        return accesoPeriodoRetiros()
             && perfil.id === usuarioInforme
             && revision === revisionInforme
             && retiroVigente(revisionInforme)
@@ -5396,18 +5430,18 @@ function prepararInformesRetiros(datos) {
 async function cargarRetiros(){
     if(!accesoRetiros())return;
     const r=revision, t=++retiroTurno;
-    const inspeccion=perfil.rol==='inspeccion';
+    const inspeccion=perfil.rol==='inspeccion', periodo=accesoPeriodoRetiros(), recepcion=perfil.rol==='recepcion';
     $('retiro-form').hidden=!inspeccion;
     const hoy=fechaHora().fecha;
     const inicio=$('retiro-date'), fin=$('retiro-hasta');
-    inicio.disabled=!inspeccion;
-    fin.disabled=!inspeccion;
-    $('retiro-hasta-box').hidden=!inspeccion;
+    inicio.disabled=!periodo;
+    fin.disabled=!periodo;
+    $('retiro-hasta-box').hidden=!periodo;
     const etiqueta=$('retiro-date-label') || document.querySelector('label[for="retiro-date"]');
-    if(etiqueta && !etiqueta.contains(inicio)) etiqueta.textContent=inspeccion?'Desde (fecha de autorización)':'Fecha de autorización';
-    inicio.setAttribute('aria-label',inspeccion?'Desde (fecha de autorización)':'Fecha de autorización');
+    if(etiqueta && !etiqueta.contains(inicio)) etiqueta.textContent=periodo?'Desde (fecha de autorización)':'Fecha de autorización';
+    inicio.setAttribute('aria-label',periodo?'Desde (fecha de autorización)':'Fecha de autorización');
     inicio.max=hoy; fin.max=hoy;
-    if(!inspeccion){inicio.value=hoy;fin.value=hoy;}
+    if(!periodo){inicio.value=hoy;fin.value=hoy;}
     const desde=inicio.value, hasta=fin.value;
     $('retiro-reportes')?.remove(); $('retiro-resumen')?.remove();
     $('retiro-refresh').disabled=true;
@@ -5417,7 +5451,7 @@ async function cargarRetiros(){
             $('retiro-list').replaceChildren(nodo('p','Seleccione un período válido, sin fechas futuras y de máximo 366 días.'));
             return;
         }
-        const datos=comprobar(await (inspeccion
+        const datos=comprobar(await (periodo
             ? db.rpc('consultar_retiros_periodo',{p_desde:desde,p_hasta:hasta})
             : db.rpc('consultar_retiros',{p_fecha:hoy})));
         if(!retiroVigente(r)||t!==retiroTurno||inicio.value!==desde||fin.value!==hasta)return;
@@ -5462,7 +5496,7 @@ resumenRetiros.replaceChildren();
 
 const indicadoresRetiros = [
     {
-        titulo: inspeccion
+        titulo: periodo
             ? 'Total de autorizaciones'
             : 'Total de retiros visibles',
         valor: totalRetiros,
@@ -5480,7 +5514,7 @@ const indicadoresRetiros = [
     }
 ];
 
-if (inspeccion) {
+if (periodo) {
     indicadoresRetiros.push({
         titulo: 'Autorizaciones canceladas',
         valor: canceladosRetiros,
@@ -5521,17 +5555,17 @@ for (const indicador of indicadoresRetiros) {
 }
 prepararInformesRetiros(datos);
         const lista=$('retiro-list'); lista.replaceChildren();
-        if(!datos.length)lista.append(nodo('p',inspeccion?'No hay retiros para este período.':'No hay retiros para esta fecha.'));
+        if(!datos.length)lista.append(nodo('p',periodo?'No hay retiros para este período.':'No hay retiros para esta fecha.'));
         for(const item of datos){
             const card=nodo('article',null,'retiro-card');
             card.append(nodo('h3',item.estudiante),nodo('p',`${item.grado} · ${item.paralelo} · ${item.codigo_estudiante}`),
                 nodo('p',`Estado: ${item.estado}`),nodo('p',`Persona autorizada: ${item.persona_autorizada}`),
                 nodo('p',`Autorizado: ${fechaRetiro(item.fecha_autorizacion)} · ${item.autorizado_por}`));
-            if(inspeccion && item.motivo)card.append(nodo('p',`Motivo: ${item.motivo}`));
-            if(inspeccion && item.observaciones)card.append(nodo('p',`Observaciones: ${item.observaciones}`));
+            if(periodo && item.motivo)card.append(nodo('p',`Motivo: ${item.motivo}`));
+            if(periodo && item.observaciones)card.append(nodo('p',`Observaciones: ${item.observaciones}`));
             
 // SIGIE V4.2.3 - Detalles de cancelacion
-if (inspeccion && item.estado === 'Cancelado') {
+if (periodo && item.estado === 'Cancelado') {
 
     const detalleCancelacion = nodo('div');
 
@@ -5567,9 +5601,9 @@ if (inspeccion && item.estado === 'Cancelado') {
 }
 
             if(item.estado==='Entregado')card.append(nodo('p',`Salida: ${fechaRetiro(item.fecha_salida)} · ${item.entregado_por}`),nodo('p',`Retiró: ${item.persona_retira} · ${item.parentesco}`));
-            if(item.estado==='Entregado' && (inspeccion || fechaRetiroDia(item.fecha_salida)===fechaHora().fecha))card.append(botonWhatsApp(item.id,true));
-            if(item.estado==='Autorizado'){
-                if(fechaRetiroDia(item.fecha_autorizacion)===fechaHora().fecha){
+            if(item.estado==='Entregado' && (inspeccion || (recepcion && fechaRetiroDia(item.fecha_salida)===fechaHora().fecha)))card.append(botonWhatsApp(item.id,true));
+            if(item.estado==='Autorizado' && (inspeccion||recepcion)){
+                if(recepcion && fechaRetiroDia(item.fecha_autorizacion)===fechaHora().fecha){
                     const f=nodo('form',null,'retiro-entrega');
                     const campos=[['Persona que retira','text',200],['Últimos cuatro dígitos del documento','text',4]];
                     const inputs=campos.map(([titulo,tipo,max])=>{
@@ -5609,7 +5643,7 @@ if (inspeccion && item.estado === 'Cancelado') {
     finally{if(retiroVigente(r)&&t===retiroTurno)$('retiro-refresh').disabled=false;}
 }
 async function ejecutarRetiro(nombre,args,b,exito){
-    if(retiroOcupado||!accesoRetiros())return;
+    if(retiroOcupado||!((perfil?.rol==='inspeccion'&&['autorizar_retiro','cancelar_retiro'].includes(nombre))||(perfil?.rol==='recepcion'&&nombre==='confirmar_retiro')))return;
     const r=revision; retiroOcupado=true;b.disabled=true;
     mensaje('retiro-message','Procesando...');
     try{
@@ -5638,7 +5672,7 @@ function botonWhatsApp(id, retiro){
     return b;
 }
 async function abrirNotificacionWhatsApp(id,retiro){
-    if(!id || !perfil || !(perfil.rol==='inspeccion' || (retiro && perfil.rol==='recepcion')))return;
+    if(!id || !perfil || !(perfil.rol==='inspeccion' || (!retiro && perfil.rol==='registrador') || (retiro && perfil.rol==='recepcion')))return;
     $('sigie-wa-dialog')?.remove();
     const sesion=revision, usuario=perfil.id;
     const d=nodo('dialog');d.id='sigie-wa-dialog';
@@ -5706,7 +5740,7 @@ function prepararRetiros(){
     const actualizar=$('retiro-refresh');
     actualizar.before(caja);
     function invalidarPeriodo(){
-        if(perfil?.rol!=='inspeccion')return;
+        if(!accesoPeriodoRetiros())return;
         retiroTurno++;
         $('retiro-reportes')?.remove(); $('retiro-resumen')?.remove();
         $('retiro-list').replaceChildren(nodo('p','Presione Actualizar retiros para consultar el período seleccionado.'));
@@ -5793,6 +5827,63 @@ window.sigieRetiroIntervalo = setInterval(async () => {
         await ejecutarRetiro('autorizar_retiro',{p_matricula_id:retiroAlumno.matricula_id,p_motivo:motivo,p_persona_autorizada:persona,p_observaciones:obs||null},$('retiro-save'),'Retiro autorizado correctamente.');
     };
 }
+
+// SIGIE v4.6: consultas restringidas y limpieza entre sesiones.
+let misTurno46=0, waTurno46=0;
+function limpiarPiloto46(){
+ misTurno46++;waTurno46++;
+ llenarSelect('docente-reporta',[],'Seleccione el docente que reporta');
+ $('docente-reporta').required=false;
+ for(const id of ['mis-lista','wa-lista','wa-resumen'])$(id).replaceChildren();
+ for(const id of ['mis-desde','mis-hasta','wa-desde','wa-hasta'])$(id).value='';
+ for(const id of ['wa-tipo','wa-estado'])$(id).value='';
+ for(const id of ['mis-message','wa-message'])mensaje(id,'');
+ for(const id of ['mis-consultar','wa-consultar'])$(id).disabled=false;
+}
+async function autoresIncidencias46(ids){
+ if(!ids.length)return new Map();
+ const filas=comprobar(await db.rpc('consultar_autores_incidencias',{p_ids:ids}));
+ return new Map(filas.map(x=>[x.incidencia_id,x]));
+}
+function fechasPiloto46(prefijo){
+ const hoy=fechaHora().fecha;
+ const a=$(prefijo+'-desde'),b=$(prefijo+'-hasta');
+ a.max=hoy;b.max=hoy;if(!a.value)a.value=hoy;if(!b.value)b.value=hoy;
+ if(a.value>b.value||b.value>hoy||Date.parse(b.value)-Date.parse(a.value)>365*86400000)throw Error('Seleccione un período válido, de hasta 366 días.');
+ return {p_desde:a.value,p_hasta:b.value};
+}
+async function cargarMisRegistros(){
+ if(perfil?.rol!=='registrador')return;
+ const sesion=revision,t=++misTurno46, vigente=()=>sesion===revision&&t===misTurno46&&perfil?.rol==='registrador';
+ $('mis-lista').replaceChildren();$('mis-consultar').disabled=true;
+ try{
+ const f=fechasPiloto46('mis');mensaje('mis-message','Consultando...');
+ const rs=comprobar(await db.rpc('consultar_mis_incidencias',f));if(!vigente())return;
+ if(!Array.isArray(rs))throw Error('Respuesta inválida');
+ for(const r of rs){const c=tarjeta(r);c.append(nodo('p',`${r.estudiante} · ${r.grado} ${r.paralelo}`),nodo('p','Docente que reporta: '+(r.docente_reporta||'No registrado')),nodo('p','Funcionario que registra: '+r.funcionario_registra),botonWhatsApp(r.id,false));$('mis-lista').append(c);}
+ mensaje('mis-message',rs.length?`${rs.length} registros propios (máximo 500).`:'No hay registros propios para el período.','success');
+ }catch(e){if(vigente())mensaje('mis-message',errorTexto(),'error');}finally{if(vigente())$('mis-consultar').disabled=false;}
+}
+async function cargarNotificaciones46(){
+ if(!['registrador','inspeccion','recepcion','autoridad'].includes(perfil?.rol))return;
+ const sesion=revision,t=++waTurno46, vigente=()=>sesion===revision&&t===waTurno46&&!!perfil;
+ const recepcion=perfil.rol==='recepcion',registrador=perfil.rol==='registrador';
+ $('wa-lista').replaceChildren();$('wa-resumen').replaceChildren();$('wa-consultar').disabled=true;
+ for(const id of ['wa-desde','wa-hasta']){$(id).disabled=recepcion;if(recepcion)$(id).value=fechaHora().fecha;}
+ $('wa-tipo').disabled=recepcion||registrador;if(recepcion||registrador)$('wa-tipo').value=recepcion?'Retiro':'Incidencia';
+ try{
+ const f=fechasPiloto46('wa');mensaje('wa-message','Consultando...');
+ const rs=comprobar(await db.rpc('consultar_notificaciones_whatsapp',{...f,p_tipo:$('wa-tipo').value||null,p_estado:$('wa-estado').value||null}));if(!vigente())return;
+ if(!Array.isArray(rs))throw Error('Respuesta inválida');
+ for(const [label,total] of [['Total',rs.length],['Pendientes / preparadas',rs.filter(x=>x.estado!=='Enviado manualmente').length],['Enviadas manualmente',rs.filter(x=>x.estado==='Enviado manualmente').length]]){const c=nodo('article',null,'stat-card');c.append(nodo('h3',label),nodo('strong',String(total)));$('wa-resumen').append(c);}
+ for(const r of rs){const c=nodo('article',null,'incidence-card');c.append(nodo('h3',`${r.tipo} · ${r.codigo_incidencia}`),nodo('p',`${r.estudiante} · ${r.grado} ${r.paralelo}`),nodo('p',r.tipo_incidencia||''),nodo('p','Estado: '+r.estado),nodo('p','Preparada: '+fechaRetiro(r.fecha_creacion)+' · '+(r.preparado_por||'—')),nodo('p','Envío manual: '+fechaRetiro(r.fecha_envio)+' · '+(r.enviado_por||'—')));$('wa-lista').append(c);}
+ mensaje('wa-message',rs.length?'Consulta actualizada. El registro manual no acredita entrega ni lectura.':'No hay notificaciones para los filtros seleccionados.','success');
+ }catch(e){if(vigente())mensaje('wa-message',errorTexto(),'error');}finally{if(vigente())$('wa-consultar').disabled=false;}
+}
+for(const id of ['mis-desde','mis-hasta'])$(id).onchange=()=>{misTurno46++;$('mis-lista').replaceChildren();$('mis-consultar').disabled=false;mensaje('mis-message','Presione Consultar.');};
+for(const id of ['wa-desde','wa-hasta','wa-tipo','wa-estado'])$(id).onchange=()=>{waTurno46++;$('wa-lista').replaceChildren();$('wa-resumen').replaceChildren();$('wa-consultar').disabled=false;mensaje('wa-message','Presione Consultar notificaciones.');};
+$('mis-consultar').onclick=cargarMisRegistros;
+$('wa-consultar').onclick=cargarNotificaciones46;
 
 prepararRetiros();
 preparar();
