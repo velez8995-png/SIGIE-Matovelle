@@ -1,5 +1,5 @@
 'use strict';
-// SIGIE Matovelle - piloto con datos ficticios.
+// SIGIE Matovelle v4.4 - piloto con datos ficticios. Consulta de retiros por periodo.
 const $ = id => document.getElementById(id);
 let perfil = null, tipos = [], categorias = [], materias = [], seleccionado = null;
 let revision = 0, busquedaRevision = 0, historialRevision = 0;
@@ -4575,11 +4575,20 @@ function limpiarRetiros(){
     retiroAlumno=null; retiroOcupado=false;
     $('retiro-form').reset(); actualizarPersonaRetiro(); actualizarMotivoRetiro(); $('retiro-search-results').replaceChildren();
     $('retiro-list').replaceChildren(); $('retiro-selected').textContent='';
+    $('retiro-reportes')?.remove(); $('retiro-resumen')?.remove();
+    if ($('retiro-hasta')) $('retiro-hasta').value=fechaHora().fecha;
+    if ($('retiro-hasta-box')) $('retiro-hasta-box').hidden=true;
     $('retiro-date').value=fechaHora().fecha; $('retiro-save').disabled=true;
     $('retiro-refresh').disabled=false; mensaje('retiro-message','');
 }
 function fechaRetiro(v){
     return v ? new Intl.DateTimeFormat('es-EC',{timeZone:'America/Guayaquil',dateStyle:'short',timeStyle:'short'}).format(new Date(v)) : '—';
+}
+function fechaRetiroDia(valor){
+    const partes=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{
+        timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit'
+    }).formatToParts(new Date(valor)).map(x=>[x.type,x.value]));
+    return `${partes.year}-${partes.month}-${partes.day}`;
 }
 function errorRetiro(e){
     if(e?.code==='23505')return 'Ya existe una autorización pendiente.';
@@ -4697,7 +4706,11 @@ function prepararInformesRetiros(datos) {
 
     const revisionInforme = revision;
     const usuarioInforme = perfil.id;
-    const fecha = $('retiro-date').value;
+    const desde = $('retiro-date').value;
+    const hasta = $('retiro-hasta').value;
+    const fecha = `${desde}_a_${hasta}`;
+    const periodo = `${fechaVisible(desde)} al ${fechaVisible(hasta)}`;
+    const turnoInforme = retiroTurno;
 
     const responsable = perfil.apellidos_nombres;
 
@@ -4706,7 +4719,9 @@ function prepararInformesRetiros(datos) {
             && perfil.id === usuarioInforme
             && revision === revisionInforme
             && retiroVigente(revisionInforme)
-            && $('retiro-date').value === fecha;
+            && retiroTurno === turnoInforme
+            && $('retiro-date').value === desde
+            && $('retiro-hasta').value === hasta;
     }
 
     const total = datos.length;
@@ -4869,6 +4884,8 @@ function prepararInformesRetiros(datos) {
             }
 
             h2 {
+                break-after: avoid;
+                page-break-after: avoid;
                 font-size: 15px;
                 color: #75213e;
                 margin: 12px 0;
@@ -5001,7 +5018,7 @@ function prepararInformesRetiros(datos) {
             crear('h2',
                 'INFORME DE RETIROS ESTUDIANTILES'),
             crear('p', 'Departamento de Inspección'),
-            crear('p', 'Fecha de consulta: ' + fecha),
+            crear('p', 'Período de autorización: ' + periodo),
             crear('p', 'Generado por: ' + responsable),
             crear('p',
                 'Uso interno institucional - Confidencial')
@@ -5169,7 +5186,9 @@ function prepararInformesRetiros(datos) {
             ['UNIDAD EDUCATIVA JULIO MARÍA MATOVELLE'],
             ['INFORME DE RETIROS ESTUDIANTILES'],
             ['Departamento de Inspección'],
-            ['Fecha de consulta', fecha],
+            ['Desde', desde],
+            ['Hasta', hasta],
+            ['Criterio', 'Fecha de autorización'],
             ['Responsable', responsable],
             ['Uso interno institucional - Confidencial'],
             [],
@@ -5256,7 +5275,7 @@ function prepararInformesRetiros(datos) {
 
     estadisticas.append(
         nodo('h3', 'Estadísticas de retiros'),
-        nodo('p', 'Fecha de consulta: ' + fecha)
+        nodo('p', 'Período de autorización: ' + periodo)
     );
 
     function agregarBarra(nombre, cantidad, color) {
@@ -5379,13 +5398,30 @@ async function cargarRetiros(){
     const r=revision, t=++retiroTurno;
     const inspeccion=perfil.rol==='inspeccion';
     $('retiro-form').hidden=!inspeccion;
-    $('retiro-date').disabled=!inspeccion;
-    if(!inspeccion || !$('retiro-date').value)$('retiro-date').value=fechaHora().fecha;
+    const hoy=fechaHora().fecha;
+    const inicio=$('retiro-date'), fin=$('retiro-hasta');
+    inicio.disabled=!inspeccion;
+    fin.disabled=!inspeccion;
+    $('retiro-hasta-box').hidden=!inspeccion;
+    const etiqueta=$('retiro-date-label') || document.querySelector('label[for="retiro-date"]');
+    if(etiqueta && !etiqueta.contains(inicio)) etiqueta.textContent=inspeccion?'Desde (fecha de autorización)':'Fecha de autorización';
+    inicio.setAttribute('aria-label',inspeccion?'Desde (fecha de autorización)':'Fecha de autorización');
+    inicio.max=hoy; fin.max=hoy;
+    if(!inspeccion){inicio.value=hoy;fin.value=hoy;}
+    const desde=inicio.value, hasta=fin.value;
+    $('retiro-reportes')?.remove(); $('retiro-resumen')?.remove();
     $('retiro-refresh').disabled=true;
     $('retiro-list').replaceChildren(nodo('p','Cargando retiros...'));
     try{
-        const datos=comprobar(await db.rpc('consultar_retiros',{p_fecha:$('retiro-date').value}));
-        if(!retiroVigente(r)||t!==retiroTurno)return;
+        if(!desde||!hasta||desde>hasta||hasta>hoy||Date.parse(hasta)-Date.parse(desde)>365*86400000){
+            $('retiro-list').replaceChildren(nodo('p','Seleccione un período válido, sin fechas futuras y de máximo 366 días.'));
+            return;
+        }
+        const datos=comprobar(await (inspeccion
+            ? db.rpc('consultar_retiros_periodo',{p_desde:desde,p_hasta:hasta})
+            : db.rpc('consultar_retiros',{p_fecha:hoy})));
+        if(!retiroVigente(r)||t!==retiroTurno||inicio.value!==desde||fin.value!==hasta)return;
+        if(!Array.isArray(datos))throw Error('Respuesta de retiros inválida');
         detectarNuevosRetiros(datos);
         $('retiro-reportes')?.remove();
 $('retiro-resumen')?.remove();
@@ -5485,7 +5521,7 @@ for (const indicador of indicadoresRetiros) {
 }
 prepararInformesRetiros(datos);
         const lista=$('retiro-list'); lista.replaceChildren();
-        if(!datos.length)lista.append(nodo('p','No hay retiros para esta fecha.'));
+        if(!datos.length)lista.append(nodo('p',inspeccion?'No hay retiros para este período.':'No hay retiros para esta fecha.'));
         for(const item of datos){
             const card=nodo('article',null,'retiro-card');
             card.append(nodo('h3',item.estudiante),nodo('p',`${item.grado} · ${item.paralelo} · ${item.codigo_estudiante}`),
@@ -5532,7 +5568,7 @@ if (inspeccion && item.estado === 'Cancelado') {
 
             if(item.estado==='Entregado')card.append(nodo('p',`Salida: ${fechaRetiro(item.fecha_salida)} · ${item.entregado_por}`),nodo('p',`Retiró: ${item.persona_retira} · ${item.parentesco}`));
             if(item.estado==='Autorizado'){
-                if($('retiro-date').value===fechaHora().fecha){
+                if(fechaRetiroDia(item.fecha_autorizacion)===fechaHora().fecha){
                     const f=nodo('form',null,'retiro-entrega');
                     const campos=[['Persona que retira','text',200],['Últimos cuatro dígitos del documento','text',4]];
                     const inputs=campos.map(([titulo,tipo,max])=>{
@@ -5583,6 +5619,7 @@ async function ejecutarRetiro(nombre,args,b,exito){
             $('retiro-form').reset();actualizarPersonaRetiro();actualizarMotivoRetiro();$('retiro-selected').textContent='';
             $('retiro-search-results').replaceChildren();
             $('retiro-date').value=fechaHora().fecha;
+            $('retiro-hasta').value=fechaHora().fecha;
         }
         mensaje('retiro-message',exito,'success');
         await cargarRetiros();
@@ -5593,7 +5630,29 @@ function prepararRetiros(){
     $('retiro-persona-modo').onchange=actualizarPersonaRetiro;
     $('retiro-motivo').onchange=actualizarMotivoRetiro;
     $('retiro-refresh').onclick=cargarRetiros;
-    $('retiro-date').onchange=cargarRetiros;
+    // SIGIE v4.4: segundo campo de fecha, sin modificar el HTML.
+    const inicio=$('retiro-date');
+    const etiquetaOriginal=document.querySelector('label[for="retiro-date"]');
+    if(etiquetaOriginal && !etiquetaOriginal.contains(inicio)) etiquetaOriginal.id='retiro-date-label';
+    const caja=nodo('div'); caja.id='retiro-hasta-box'; caja.hidden=true;
+    const etiqueta=nodo('label','Hasta (fecha de autorización)'); etiqueta.htmlFor='retiro-hasta';
+    const fin=nodo('input'); fin.id='retiro-hasta'; fin.type='date';
+    inicio.value=fechaHora().fecha; fin.value=inicio.value;
+    caja.append(etiqueta,fin);
+    // Insertar antes del botón de consulta, fuera de cualquier etiqueta.
+    const actualizar=$('retiro-refresh');
+    actualizar.before(caja);
+    function invalidarPeriodo(){
+        if(perfil?.rol!=='inspeccion')return;
+        retiroTurno++;
+        $('retiro-reportes')?.remove(); $('retiro-resumen')?.remove();
+        $('retiro-list').replaceChildren(nodo('p','Presione Actualizar retiros para consultar el período seleccionado.'));
+        actualizar.disabled=false;
+    }
+    inicio.addEventListener('input',invalidarPeriodo);
+    fin.addEventListener('input',invalidarPeriodo);
+    inicio.addEventListener('change',invalidarPeriodo);
+    fin.addEventListener('change',invalidarPeriodo);
     
 // SIGIE V4.2 - Actualizacion automatica en Recepcion
 if (window.sigieRetiroIntervalo) {
