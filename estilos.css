@@ -2227,3 +2227,24 @@ tbody tr:hover {
 #mis-message,#wa-message{margin-top:12px;}
 #docente-reporta:required{border-left:3px solid var(--vino);}
 #wa-lista .incidence-card,#mis-lista .incidence-card{overflow-wrap:anywhere;}
+
+
+/* SIGIE v4.7.2: logotipo original, encuadre compatible con su transparencia. */
+.login-header .institution-logo {
+    width: 114px;
+    height: 110px;
+    border: 0;
+    border-radius: 0;
+    overflow: hidden;
+    margin: 0 auto 14px;
+}
+.login-header .institution-logo img {
+    display: block;
+    width: 178px;
+    max-width: none;
+    height: auto;
+    flex-shrink: 0;
+}
+.tracking-student-name { overflow-wrap: anywhere; }
+.tracking-student-course { font-weight: 600; margin-bottom: 5px; }
+.tracking-student-code { font-size: .88rem; color: #536578; margin-bottom: 8px; }

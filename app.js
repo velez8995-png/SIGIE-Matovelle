@@ -334,7 +334,7 @@ async function iniciar(session){
  $('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;
  for(const b of document.querySelectorAll('[data-page]'))b.hidden=!menusPiloto[p.rol].includes(b.dataset.page);
  $('tracking-title').textContent=p.rol==='autoridad'?'Consulta de seguimientos':'Seguimiento de casos';
- $('retiro-subtitle').textContent=p.rol==='autoridad'?'Autoridad · Solo consulta · SIGIE v4.7':'SIGIE v4.7 · '+p.rol;
+ $('retiro-subtitle').textContent=p.rol==='autoridad'?'Autoridad · Solo consulta · SIGIE v4.7.2':'SIGIE v4.7.2 · '+p.rol;
  $('login-screen').hidden=true;$('app-screen').hidden=false;
  reiniciarRegistro();await pagina(menusPiloto[p.rol][0]);
 }
@@ -1193,8 +1193,37 @@ const rs = comprobar(
  const nav=$('query-navigation');nav.children[0].disabled=offset===0;nav.children[1].textContent=rs.length?`  Registros ${offset+1}–${offset+Math.min(rs.length,100)}  `:'  Sin registros  ';nav.children[2].disabled=rs.length<=100;
 }
 async function mostrarHistorial(s){const turno=revision, h=historialRevision;const rs=await registros({matricula:s.matricula_id});if(turno!==revision||h!==historialRevision)return;$('student-history').replaceChildren(nodo('h2',s.apellidos_nombres),nodo('p',`${s.grado} · ${s.paralelo}`),...rs.map(tarjeta));if(!rs.length)$('student-history').append(nodo('p','Sin incidencias visibles para su perfil.'));}
-async function listaSeguimiento(){const turno=revision;const rs=await registros();if(turno!==revision)return;$('tracking-list').replaceChildren();for(const r of rs.filter(x=>!x.estado_justificacion)){const c=tarjeta(r);c.append(boton('Ver caso',()=>abrirCaso(r)));$('tracking-list').append(c);}}
-async function abrirCaso(r){if(!['inspeccion','autoridad'].includes(perfil?.rol))return;if(r.estado_justificacion){await asVerCaso(r);return;}try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjeta(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=perfil.rol!=='inspeccion'||r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
+// SIGIE 4.7.2: identificar cada caso con datos de la consulta autorizada existente.
+function tarjetaSeguimiento472(r){
+ const c=tarjeta(r);
+ if(r.estudiante){
+  const codigo=c.firstElementChild;
+  c.insertBefore(nodo('h3',r.estudiante,'tracking-student-name'),codigo);
+  const curso=[r.grado,r.paralelo?'Paralelo '+r.paralelo:''].filter(Boolean).join(' · ');
+  if(curso)c.insertBefore(nodo('p',curso,'tracking-student-course'),codigo);
+  const meta=nodo('p',r.codigo,'tracking-student-code');
+  codigo.replaceWith(meta);
+ }
+ return c;
+}
+async function listaSeguimiento(){
+ if(!['inspeccion','autoridad'].includes(perfil?.rol))return;
+ const turno=revision;
+ $('tracking-list').replaceChildren(nodo('p','Consultando casos...'));
+ const rs=comprobar(await db.rpc('consultar_incidencias_v2',{p_limite:100,p_offset:0}));
+ if(turno!==revision)return;
+ const m=await asEstados(rs);
+ if(turno!==revision||$('page-seguimiento').hidden)return;
+ const casos=rs.map(r=>({...r,id:r.incidencia_id,estado_justificacion:m.get(r.incidencia_id)})).filter(r=>!r.estado_justificacion);
+ $('tracking-list').replaceChildren();
+ for(const r of casos){
+  const c=tarjetaSeguimiento472(r);
+  c.append(boton('Ver caso',()=>abrirCaso(r)));
+  $('tracking-list').append(c);
+ }
+ if(!casos.length)$('tracking-list').append(nodo('p','No hay casos de seguimiento visibles.'));
+}
+async function abrirCaso(r){if(!['inspeccion','autoridad'].includes(perfil?.rol))return;if(r.estado_justificacion){await asVerCaso(r);return;}try{await pagina('seguimiento',false);const turno=revision;const s=comprobar(await db.from('seguimientos').select('fecha_seguimiento,tipo_accion,descripcion,acuerdos,compromisos,resultado').eq('incidencia_id',r.id).order('fecha_seguimiento').limit(100));if(turno!==revision)return;$('tracking-list').replaceChildren(tarjetaSeguimiento472(r));for(const a of s){const c=nodo('article',null,'tracking-card');c.append(nodo('h3',a.tipo_accion),nodo('p',a.descripcion),nodo('p',a.acuerdos||''),nodo('p',a.compromisos||''),nodo('p',a.resultado||''));$('tracking-list').append(c);}$('tracking-form').reset();$('tracking-incidence-id').value=r.id;$('status-observation').value='';$('tracking-form-container').hidden=perfil.rol!=='inspeccion'||r.estado==='Cerrado';$('status-controls').hidden=perfil.rol!=='inspeccion';const next={Pendiente:['En revision'],'En revision':['En seguimiento','Cerrado'],'En seguimiento':['Cerrado'],Cerrado:[]};$('new-status').replaceChildren(...next[r.estado].map(x=>new Option(x,x)));mensaje('tracking-message','');}catch(e){$('tracking-list').replaceChildren(nodo('p',errorTexto()));}}
 async function pagina(p,cargar=true){if(!perfil||!menusPiloto[perfil.rol]?.includes(p))return;const b=document.querySelector(`[data-page="${p}"]`);if(!b||b.hidden)return;for(const e of document.querySelectorAll('.page'))e.hidden=e.id!==`page-${p}`;for(const e of document.querySelectorAll('[data-page]'))e.classList.toggle('active',e.dataset.page===p);try{if(cargar&&p==='asistencia')await abrirAsistencia47();if(cargar&&p==='mis-registros')await cargarMisRegistros();if(cargar&&p==='notificaciones')await cargarNotificaciones46();if(cargar&&p==='dashboard')await panel();if(cargar&&p==='retiros')await cargarRetiros();
  
 if(cargar && p === 'administracion'){
