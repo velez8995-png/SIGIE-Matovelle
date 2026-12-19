@@ -5,7 +5,7 @@ let perfil = null, tipos = [], categorias = [], materias = [], seleccionado = nu
 let revision = 0, busquedaRevision = 0, historialRevision = 0;
 const rolesRegistro = ['inspeccion','registrador'];
 const rolesSeguimiento = ['inspeccion'];
-const menusPiloto={administrador:['administracion'],registrador:['registro','mis-registros','notificaciones'],inspeccion:['dashboard','asistencia','registro','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones'],recepcion:['retiros','asistencia','notificaciones'],autoridad:['dashboard','asistencia','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones']};
+const menusPiloto={administrador:['administracion'],registrador:['registro','mis-registros','asistencia','notificaciones'],inspeccion:['dashboard','asistencia','registro','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones'],recepcion:['retiros','asistencia','notificaciones'],autoridad:['dashboard','asistencia','consultas','historial','seguimiento','estadisticas','informes','retiros','notificaciones']};
 const accesoPeriodoRetiros=()=>['inspeccion','autoridad'].includes(perfil?.rol);
 const estados = ['Pendiente','En revision','En seguimiento','Cerrado'];
 function mensaje(id, texto, clase='info') { const e=$(id); e.textContent=texto; e.className=texto?'message-'+clase:''; }
@@ -15,6 +15,54 @@ function comprobar(r){if(r.error)throw r.error;return r.data;}
 function errorTexto(){return 'No se pudo completar la operación. Verifique su conexión y permisos e inténtelo nuevamente.';}
 function fechaHora(){const p=Object.fromEntries(new Intl.DateTimeFormat('en-CA',{timeZone:'America/Guayaquil',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date()).map(x=>[x.type,x.value]));return {fecha:`${p.year}-${p.month}-${p.day}`,hora:`${p.hour}:${p.minute}`};}
 function llenarSelect(id, datos, texto){const el=$(id);el.replaceChildren(new Option(texto,''));for(const d of datos)el.add(new Option(d.nombre,d.id));}
+// Busquedas locales sobre catalogos autorizados, conservan el UUID del select.
+function normalizarCatalogo471(v){return String(v||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim();}
+function filtrarCatalogo471(opciones,valor){const t=normalizarCatalogo471(valor).split(/\s+/).filter(Boolean);return Array.from(opciones).filter(o=>o.value&&t.every(p=>normalizarCatalogo471(o.textContent).includes(p)));}
+function limpiarBuscadorCatalogo471(id){const s=$(id),i=$(id+'-search');s.value='';i.value='';i.setCustomValidity('');$(id+'-search-results').replaceChildren();$(id+'-search-status').textContent='';}
+function instalarBuscadorCatalogo471(id){
+ const s=$(id),i=$(id+'-search'),r=$(id+'-search-results'),status=$(id+'-search-status');
+ const close=()=>r.replaceChildren();
+ function show(){
+  if(i.disabled||!rolesRegistro.includes(perfil?.rol))return;
+  s.value='';close();
+  const q=i.value.trim();
+  i.setCustomValidity(q?'Seleccione una opción de las sugerencias.':'');
+  status.textContent='';
+  if(!q)return;
+  const rows=filtrarCatalogo471(s.options,q);
+  if(!rows.length){status.textContent='Sin coincidencias.';return;}
+  status.textContent=rows.length+' coincidencia(s). Seleccione una opción.';
+  const rev=revision;
+  for(const opt of rows){
+   const b=boton(opt.textContent,()=>{
+    if(rev!==revision||!rolesRegistro.includes(perfil?.rol)||i.disabled||!Array.from(s.options).some(o=>o.value===opt.value))return;
+    s.value=opt.value;i.value=opt.textContent;i.setCustomValidity('');close();status.textContent='Seleccionado.';i.focus();
+   });
+   b.addEventListener('keydown',ev=>{
+    if(ev.key==='ArrowDown'||ev.key==='ArrowUp'){ev.preventDefault();(ev.key==='ArrowDown'?b.nextElementSibling:b.previousElementSibling)?.focus();}
+    else if(ev.key==='Escape'){ev.preventDefault();close();i.focus();}
+   });
+   r.append(b);
+  }
+ }
+ i.addEventListener('input',show);
+ i.addEventListener('focus',()=>{if(i.value.trim()&&!s.value&&!r.children.length)show();});
+ i.addEventListener('keydown',ev=>{
+  if(ev.key==='Escape'){close();return;}
+  if(ev.key==='ArrowDown'&&r.firstElementChild){ev.preventDefault();r.firstElementChild.focus();}
+  if(ev.key==='Enter'&&r.children.length){ev.preventDefault();if(r.children.length===1)r.firstElementChild.click();else r.firstElementChild.focus();}
+ });
+}
+function validarCatalogos471(){
+ for(const id of ['docente-reporta','subject']){
+  const s=$(id),i=$(id+'-search');
+  if(i.disabled)continue;
+  const opt=Array.from(s.options).find(o=>o.value&&o.value===s.value);
+  if((i.required||i.value.trim())&&(!opt||i.value!==opt.textContent)){i.setCustomValidity('Seleccione una opción válida de las sugerencias.');i.reportValidity();return false;}
+ }
+ return true;
+}
+
 function limpiarAlumno(){seleccionado=null;for(const id of ['student-id','matricula-id','student-name','student-grade','student-parallel','student-tutor','student-representative','student-period','student-code'])$(id).value='';$('save-incidence').disabled=true;}
 // SIGIE V3.9 - Asistencia de jornada completa y parcial.
 function modoAsistenciaRegistro(){
@@ -32,8 +80,9 @@ function actualizarAsistenciaRegistro(){
         const e=$(id);
         if(diaria)e.value='';
         e.disabled=diaria;
-        e.required=parcial;
+        e.required=id==='class-period'&&parcial;
     }
+    const si=$('subject-search');si.required=parcial;si.disabled=diaria;if(diaria)limpiarBuscadorCatalogo471('subject');
     const lugar=$('incidence-location');
     if(diaria){
         if(!lugar.readOnly)lugar.dataset.lugarAnterior=lugar.value;
@@ -281,7 +330,7 @@ async function iniciar(session){
   if(turno!==revision)return;
   llenarSelect('docente-reporta',docentes,'Seleccione el docente que reporta');
  }
- $('docente-reporta').required=p.rol==='registrador';
+ $('docente-reporta').required=false;$('docente-reporta-search').required=p.rol==='registrador';
  $('user-name').textContent=p.apellidos_nombres;$('user-role').textContent=p.rol;
  for(const b of document.querySelectorAll('[data-page]'))b.hidden=!menusPiloto[p.rol].includes(b.dataset.page);
  $('tracking-title').textContent=p.rol==='autoridad'?'Consulta de seguimientos':'Seguimiento de casos';
@@ -1171,7 +1220,7 @@ if(cargar&&p==='estadisticas')
 await cargarEstadisticas();if(cargar&&p==='informes')await cargarCatalogosInforme();
 ;if(cargar&&p==='seguimiento'){$('tracking-form-container').hidden=true;await listaSeguimiento();}}catch(e){const dest={dashboard:'recent-incidences',consultas:'incidences-table',seguimiento:'tracking-list'}[p];if(dest)$(dest).textContent=errorTexto();}}
 function ocupar(b,fn){return async ev=>{ev?.preventDefault();if(b.disabled)return;b.disabled=true;const turno=revision;try{await fn();}finally{if(turno===revision)b.disabled=false;}};}
-async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value&&!AS_TIPOS47.has(t.id)),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!rolesRegistro.includes(perfil?.rol)||!seleccionado||$('save-incidence').disabled)return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia_piloto',{p_docente_reporta_id:$('docente-reporta').value||null,p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success'); if(rolesRegistro.includes(perfil?.rol) && r[0].incidencia_id){const wa=botonWhatsApp(r[0].incidencia_id,false);wa.id='sigie-wa-ultimo';$('incidence-message').after(wa);}}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
+async function preparar(){filtrosAvanzados();prepararEstadisticas();if(typeof db==='undefined'){mensaje('login-message','Falta configurar la conexión a Supabase.','error');return;}$('login-button').disabled=false;mensaje('login-message','');$('toggle-password').onclick=()=>{const p=$('password');p.type=p.type==='password'?'text':'password';$('toggle-password').textContent=p.type==='password'?'Mostrar':'Ocultar';};$('login-form').onsubmit=ocupar($('login-button'),async()=>{try{const d=comprobar(await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value}));$('password').value='';await iniciar(d.session);}catch(e){await db.auth.signOut({scope:'local'});limpiarPantalla();mensaje('login-message','No se pudo iniciar sesión o su perfil no está autorizado.','error');}finally{$('login-button').disabled=false;}});$('logout-button').onclick=async()=>{limpiarPantalla();await db.auth.signOut({scope:'local'});};$('menu-toggle').onclick=()=>$('sidebar').classList.toggle('collapsed');for(const b of document.querySelectorAll('[data-page]'))b.onclick=()=>pagina(b.dataset.page);instalarBuscadorCatalogo471('docente-reporta');instalarBuscadorCatalogo471('subject');instalarBuscador('student-search','student-results',false);instalarBuscador('history-search','history-results',true);$('category').onchange=()=>{llenarSelect('incidence-type',tipos.filter(t=>t.categoria_id===$('category').value&&!AS_TIPOS47.has(t.id)),'Seleccione una incidencia');actualizarAsistenciaRegistro();};$('incidence-type').onchange=actualizarAsistenciaRegistro;$('incidence-form').onreset=()=>{limpiarBuscadorCatalogo471('docente-reporta');limpiarBuscadorCatalogo471('subject');busquedaRevision++;setTimeout(()=>{limpiarAlumno();$('student-results').replaceChildren();mensaje('student-search-status','');const f=fechaHora();$('incidence-date').value=f.fecha;$('incidence-time').value=f.hora;$('reporting-teacher').value=perfil?.apellidos_nombres||'';llenarSelect('incidence-type',[],'Seleccione una incidencia');restablecerAsistenciaRegistro();},0);};$('incidence-form').onsubmit=async ev=>{ev.preventDefault();if(!rolesRegistro.includes(perfil?.rol)||!seleccionado||$('save-incidence').disabled||!validarCatalogos471())return;const turno=revision;const b=$('save-incidence');const modo=modoAsistenciaRegistro();if(modo==='parcial'&&(!$('subject').value||!$('class-period').value)){mensaje('incidence-message','Seleccione asignatura y período de clase.','error');return;}b.disabled=true;try{const r=comprobar(await db.rpc('registrar_incidencia_piloto',{p_docente_reporta_id:$('docente-reporta').value||null,p_matricula_id:seleccionado.matricula_id,p_tipo_incidencia_id:$('incidence-type').value,p_descripcion:$('description').value,p_asignatura_id:modo==='diaria'?null:($('subject').value||null),p_periodo_clase:modo==='diaria'?null:(Number($('class-period').value)||null),p_accion_inmediata:$('immediate-action').value,p_lugar:$('incidence-location').value,p_fecha_incidencia:$('incidence-date').value,p_hora_incidencia:$('incidence-time').value}));if(turno!==revision)return;reiniciarRegistro();mensaje('incidence-message','Incidencia guardada: '+r[0].codigo_incidencia,'success'); if(rolesRegistro.includes(perfil?.rol) && r[0].incidencia_id){const wa=botonWhatsApp(r[0].incidencia_id,false);wa.id='sigie-wa-ultimo';$('incidence-message').after(wa);}}catch(e){if(turno===revision){mensaje('incidence-message',modo==='diaria'&&e?.code==='23505'&&String(e.message||'').includes('ux_inasistencia_jornada_diaria')?'Ya existe una inasistencia de jornada completa para este estudiante y fecha.':errorTexto(),'error');b.disabled=!seleccionado;}}};$('search-incidences').onclick=()=>consultas().catch(errorConsulta);$('tracking-form').onsubmit=ocupar($('tracking-form').querySelector('button[type=submit]'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{comprobar(await db.rpc('registrar_seguimiento',{p_incidencia_id:$('tracking-incidence-id').value,p_tipo_accion:$('tracking-action').value,p_descripcion:$('tracking-description').value,p_acuerdos:$('tracking-agreements').value,p_compromisos:$('tracking-commitments').value,p_fecha_proximo_seguimiento:$('next-tracking-date').value||null,p_representante_notificado:$('representative-notified').checked,p_resultado:$('tracking-result').value}));if(turno===revision){$('tracking-form').reset();mensaje('tracking-message','Seguimiento guardado.','success');}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});$('change-status').onclick=ocupar($('change-status'),async()=>{if(perfil?.rol!=='inspeccion')return;const turno=revision;try{const id=$('tracking-incidence-id').value;comprobar(await db.rpc('cambiar_estado_incidencia',{p_incidencia_id:id,p_nuevo_estado:$('new-status').value,p_observacion:$('status-observation').value}));if(turno===revision){$('tracking-form-container').hidden=true;await listaSeguimiento();if(turno===revision&&!$('page-seguimiento').hidden){window.scrollTo({top:0,behavior:'instant'});}}}catch(e){if(turno===revision)mensaje('tracking-message',errorTexto(),'error');}});db.auth.onAuthStateChange((event)=>{if(event==='SIGNED_OUT')limpiarPantalla();});try{const d=comprobar(await db.auth.getSession());if(d.session)await iniciar(d.session);}catch(e){limpiarPantalla();mensaje('login-message','Inicie sesión nuevamente.','error');}}
 
 // SIGIE V2.3 - Estadisticas institucionales
 const rolesEstadisticas=['inspeccion','autoridad'];
@@ -5834,7 +5883,7 @@ let misTurno46=0, waTurno46=0;
 function limpiarPiloto46(){
  misTurno46++;waTurno46++;
  llenarSelect('docente-reporta',[],'Seleccione el docente que reporta');
- $('docente-reporta').required=false;
+ $('docente-reporta').required=false;$('docente-reporta-search').required=false;llenarSelect('subject',[],'Seleccione una asignatura');
  for(const id of ['mis-lista','wa-lista','wa-resumen'])$(id).replaceChildren();
  for(const id of ['mis-desde','mis-hasta','wa-desde','wa-hasta'])$(id).value='';
  for(const id of ['wa-tipo','wa-estado'])$(id).value='';
@@ -5861,7 +5910,7 @@ async function cargarMisRegistros(){
  const f=fechasPiloto46('mis');mensaje('mis-message','Consultando...');
  const rs=comprobar(await db.rpc('consultar_mis_incidencias',f));if(!vigente())return;
  if(!Array.isArray(rs))throw Error('Respuesta inválida');
- for(const r of rs){const c=tarjeta(r);c.append(nodo('p',`${r.estudiante} · ${r.grado} ${r.paralelo}`),nodo('p','Docente que reporta: '+(r.docente_reporta||'No registrado')),nodo('p','Funcionario que registra: '+r.funcionario_registra),botonWhatsApp(r.id,false));$('mis-lista').append(c);}
+ for(const r of rs){const c=tarjeta(r);c.append(nodo('p',`${r.estudiante} · ${r.grado} ${r.paralelo}`),nodo('p','Docente que reporta: '+(r.docente_reporta||'No registrado')),nodo('p','Funcionario que registra: '+r.funcionario_registra),r.tipo_incidencia==='Inasistencia durante toda la jornada'?boton('Ver en Asistencia',()=>asVerCaso(r)):botonWhatsApp(r.id,false));$('mis-lista').append(c);}
  mensaje('mis-message',rs.length?`${rs.length} registros propios (máximo 500).`:'No hay registros propios para el período.','success');
  }catch(e){if(vigente())mensaje('mis-message',errorTexto(),'error');}finally{if(vigente())$('mis-consultar').disabled=false;}
 }

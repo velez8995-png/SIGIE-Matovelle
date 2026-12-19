@@ -524,17 +524,23 @@
                             </div>
 
                             <div class="full-width">
-                                <label for="docente-reporta">Docente que reporta (hoja física)</label>
-                                <select id="docente-reporta"><option value="">Seleccione el docente que reporta</option></select>
+                                <label for="docente-reporta-search">Docente que reporta (hoja física)</label>
+                                <input type="search" id="docente-reporta-search" autocomplete="off" placeholder="Escriba nombre o apellido del docente" aria-describedby="docente-reporta-search-status">
+                                <div class="search-results" id="docente-reporta-search-results"></div>
+                                <small id="docente-reporta-search-status" role="status"></small>
+                                <select id="docente-reporta" hidden aria-hidden="true" tabindex="-1"><option value="">Seleccione el docente que reporta</option></select>
                                 <small>El funcionario que registra se identifica automáticamente.</small>
                             </div>
                             <div>
 
-                                <label for="subject">
+                                <label for="subject-search">
                                     Asignatura
                                 </label>
 
-                                <select id="subject">
+                                <input type="search" id="subject-search" autocomplete="off" placeholder="Escriba el nombre de la asignatura" aria-describedby="subject-search-status">
+                                <div class="search-results" id="subject-search-results"></div>
+                                <small id="subject-search-status" role="status"></small>
+                                <select id="subject" hidden aria-hidden="true" tabindex="-1">
 
                                     <option value="">
                                         Seleccione una asignatura
@@ -1782,8 +1788,8 @@
 <script defer src="exceljs.min.js"></script>
 
 
-<script defer src="asistencia47.js?v=4.7-final1"></script>
-<script defer src="app.js?v=4.7-final1"></script>
+<script defer src="asistencia47.js?v=4.7.1-integral1"></script>
+<script defer src="app.js?v=4.7.1-integral1"></script>
 
 
 </body>
