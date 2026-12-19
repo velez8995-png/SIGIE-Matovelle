@@ -9,7 +9,7 @@
     <title>SIGIE | Somos Matovelle</title>
 
     
-<link rel="stylesheet" href="estilos.css?v=4.6">
+<link rel="stylesheet" href="estilos.css?v=4.7">
 
 
 
@@ -22,6 +22,7 @@
 #page-retiros input:not([type=checkbox]),#page-retiros textarea{max-width:100%;box-sizing:border-box}
 #page-retiros .btn-primary,#page-retiros .btn-secondary{margin-top:8px}
 </style>
+<link rel="stylesheet" href="asistencia47.css?v=4.7">
 </head>
 
 <body>
@@ -220,6 +221,7 @@
 
             <button data-page="mis-registros" hidden>Mis registros</button>
             <button data-page="notificaciones" hidden>Historial de notificaciones</button>
+            <button data-page="asistencia" hidden>Asistencia y puntualidad</button>
             <button data-page="retiros" hidden>Retiros estudiantiles</button>
             <button data-page="administracion">
                 Administración
@@ -1713,6 +1715,40 @@
 <h1>Historial de notificaciones</h1><p>Consulta según su perfil. Fechas de preparación de mensajes.</p>
 <div class="panel"><div class="form-grid"><div><label for="wa-desde">Desde</label><input id="wa-desde" type="date"></div><div><label for="wa-hasta">Hasta</label><input id="wa-hasta" type="date"></div><div><label for="wa-tipo">Tipo</label><select id="wa-tipo"><option value="">Todos</option><option>Incidencia</option><option>Retiro</option></select></div><div><label for="wa-estado">Estado</label><select id="wa-estado"><option value="">Todos</option><option>Pendiente</option><option>Preparado</option><option>Enviado manualmente</option></select></div></div><button id="wa-consultar" type="button" class="btn-primary">Consultar notificaciones</button><p id="wa-message" role="status"></p></div><div id="wa-resumen" class="dashboard-cards"></div><div id="wa-lista"></div>
 </section>
+<section id="page-asistencia" class="page" hidden>
+ <h1>Asistencia y puntualidad</h1>
+ <p id="as-subtitle"></p>
+ <div id="as-register-panel" class="panel" hidden>
+  <h2 id="as-register-title">Registro rápido</h2>
+  <label for="as-register-search">Buscar estudiante por nombre, apellido o código</label>
+  <input id="as-register-search" type="search" autocomplete="off" placeholder="Escriba al menos 2 caracteres">
+  <div id="as-register-results"></div>
+  <div id="as-register-selected" class="as-selected" hidden></div>
+  <div class="as-actions"><button type="button" id="as-register" class="btn-primary" disabled>Registrar</button></div>
+  <p id="as-register-message" role="status"></p>
+ </div>
+ <div class="panel">
+  <h2 id="as-list-title">Consulta y justificaciones</h2>
+  <div class="as-grid">
+   <div><label for="as-from">Desde</label><input id="as-from" type="date"></div>
+   <div><label for="as-to">Hasta</label><input id="as-to" type="date"></div>
+   <div><label for="as-type">Tipo</label><select id="as-type"><option value="">Atrasos y faltas</option><option>Atraso</option><option>Falta</option></select></div>
+   <div><label for="as-state">Estado</label><select id="as-state"><option value="">Todos</option><option value="Pendiente">Pendiente de justificación</option><option value="En revision">En revisión</option><option>Justificado</option><option>No justificado</option><option value="Historico">Histórico (anterior a v4.7)</option></select></div>
+   <div><label for="as-scope">Alcance</label><select id="as-scope"><option value="all">Toda la institución</option><option value="student">Por estudiante</option><option value="course">Por curso y paralelo</option></select></div>
+  </div>
+  <div id="as-student-filter" hidden><label for="as-filter-search">Buscar estudiante</label><input id="as-filter-search" type="search" autocomplete="off"><div id="as-filter-results"></div><p id="as-filter-selected" class="as-selected" hidden></p></div>
+  <div id="as-course-filter" class="as-grid" hidden>
+   <div><label for="as-grade">Grado / curso</label><select id="as-grade"><option value="">Seleccione</option></select></div>
+   <div><label for="as-parallel">Paralelo</label><select id="as-parallel"><option value="">Seleccione</option></select></div>
+  </div>
+  <div class="as-actions"><button class="btn-primary" type="button" id="as-query">Consultar</button><button class="btn-secondary" type="button" id="as-pdf" disabled>Imprimir / PDF</button><button class="btn-secondary" type="button" id="as-excel" disabled>Exportar Excel</button></div>
+  <p id="as-message" role="status"></p>
+  <div id="as-metrics" class="as-metrics"></div>
+  <div id="as-detail"></div>
+  <div id="as-list"></div>
+  <div id="as-nav" class="as-actions" hidden><button type="button" id="as-prev" class="btn-secondary">Anterior</button><span id="as-range"></span><button type="button" id="as-next" class="btn-secondary">Siguiente</button></div>
+ </div>
+</section>
 </main>
 
     </div>
@@ -1746,7 +1782,8 @@
 <script defer src="exceljs.min.js"></script>
 
 
-<script defer src="app.js?v=4.6"></script>
+<script defer src="asistencia47.js?v=4.7-final1"></script>
+<script defer src="app.js?v=4.7-final1"></script>
 
 
 </body>
